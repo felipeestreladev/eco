@@ -1,0 +1,18 @@
+services:
+  eco:
+    build: .
+    image: eco-server
+    container_name: eco
+    restart: unless-stopped
+    network_mode: host
+    devices:
+      - /dev/snd
+    group_add:
+      - "29" # "audio" group on Debian and Ubuntu: check with `getent group audio`
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 32m
+    environment:
+      DEVICE: plughw:0,0 # list the cards with `aplay -l`
+      MIXER: hw:0

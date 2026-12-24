@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
+<title>Eco: o som do seu PC na caixa do outro cômodo</title>
+<meta name="description" content="Mande o som do Windows para uma caixa ligada em um computador Linux, pela rede local. Grátis, sem driver e sem nuvem.">
+<meta property="og:title" content="Eco: o som do seu PC na caixa do outro cômodo">
+<meta property="og:image" content="https://felipeestreladev.github.io/eco/og.png">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+:root{--blue-700:#1D4ED8;--blue-600:#2563EB;--blue-100:#DBEAFE;--mist:#F4F8FF;--ink:#0B1B3F;--slate:#5B6B8C;--brand:linear-gradient(135deg,#1D4ED8,#2563EB);--shadow:0 8px 24px rgba(37,99,235,.12);--strong:0 10px 24px rgba(37,99,235,.28);--spring:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;background:var(--mist);color-scheme:only light}
+::-webkit-scrollbar{width:12px}::-webkit-scrollbar-thumb{background:#BFD6FD;border:3px solid var(--mist);border-radius:99px}::-webkit-scrollbar-thumb:hover{background:#3B82F6}
+body{color:var(--ink);font:400 16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;background:radial-gradient(70% 620px at 100% 0,rgba(219,234,254,.85),transparent),radial-gradient(45% 520px at 0 400px,rgba(56,189,248,.1),transparent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:8px;padding-top:18px;animation:drop .6s var(--spring) both}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:22px;font-weight:800;color:var(--ink);text-decoration:none}
+.brand img{width:42px;height:42px;transition:rotate .4s var(--spring)}.brand:hover img{rotate:-10deg}
+header .link{padding:10px 12px;border-radius:99px;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;transition:background .2s}
+header .link:hover{background:#fff}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border-radius:16px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none;box-shadow:var(--strong);transition:translate .2s,scale .2s var(--spring)}
+.btn:hover{translate:0 -3px}.btn:active{scale:.96}
+.btn::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-90px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 4s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-90px}90%,100%{left:110%}}
+.small{min-height:42px;padding:0 18px;font-size:15px}
+.hero{display:grid;gap:48px;align-items:center;padding-top:56px;padding-bottom:64px;text-align:center}
+h1{font-size:clamp(34px,20px + 3.4vw,58px);line-height:1.08;letter-spacing:-.03em;font-weight:800;animation:rise .7s .1s var(--spring) both}
+.lead{margin:20px auto 28px;max-width:34ch;color:var(--slate);font-size:clamp(17px,14px + .6vw,20px);animation:rise .7s .2s var(--spring) both}
+.hero .btn{animation:rise .7s .3s var(--spring) both}
+.note{margin-top:14px;color:var(--slate);font-size:14px}
+.art{position:relative;display:grid;place-items:center;isolation:isolate}
+.rings{position:absolute;z-index:-1;width:min(540px,100%);aspect-ratio:1}
+.rings i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(59,130,246,.3);background:rgba(59,130,246,.05);opacity:0;animation:ring 3s linear infinite}
+.rings i:nth-child(2){animation-delay:-2s}.rings i:nth-child(3){animation-delay:-1s}
+@keyframes ring{0%{transform:scale(.5);opacity:0}20%{opacity:.9}100%{transform:scale(1);opacity:0}}
+.frame{background:#fff;padding:10px;border-radius:32px;box-shadow:0 24px 60px rgba(37,99,235,.2)}
+.frame img{display:block;width:100%;height:auto;border-radius:24px}
+.art .frame{width:min(330px,100%);animation:rise .8s .25s var(--spring) both,float 6s 1.2s ease-in-out infinite}
+@keyframes float{50%{translate:0 -12px}}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-16px)}}
+@media(min-width:860px){.hero{grid-template-columns:1.25fr 1fr;text-align:left}.lead{margin-left:0}}
+section{padding:56px 0}
+h2{font-size:clamp(27px,18px + 2vw,38px);font-weight:800;letter-spacing:-.02em;text-align:center;margin-bottom:12px}
+.sub{color:var(--slate);text-align:center;max-width:56ch;margin:0 auto 32px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:24px;transition:translate .25s,box-shadow .25s}
+.card:hover{translate:0 -4px;box-shadow:0 18px 40px rgba(37,99,235,.18)}
+.num{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--blue-100);color:var(--blue-700);font-weight:800;margin-bottom:14px;transition:rotate .4s var(--spring)}
+.card:hover .num{rotate:-10deg;background:var(--blue-600);color:#fff}
+.card h3{font-size:18px;margin-bottom:6px}.card p{color:var(--slate)}
+.shots{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(250px,320px));justify-content:center;align-items:start}
+pre{background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:20px;overflow:auto;font:14px/1.7 ui-monospace,Consolas,monospace;max-width:640px;margin:0 auto}
+details{background:#fff;border-radius:18px;box-shadow:var(--shadow);margin:0 auto 12px;max-width:680px}
+summary{cursor:pointer;padding:18px 20px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--blue-600);font-size:22px;line-height:1;transition:rotate .3s var(--spring)}
+details[open] summary::after{rotate:45deg}
+details p{padding:0 20px 20px;color:var(--slate);animation:rise .35s both}
+.end{text-align:center}
+footer{padding:32px 20px 40px;text-align:center;color:var(--slate);font-size:14px}
+a{color:var(--blue-700)}
+.on{animation:rise .7s var(--spring) both}.wait{opacity:0}
+:focus-visible{outline:3px solid var(--blue-600);outline-offset:3px}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="#"><img src="icon.png" alt="">Eco</a>
+  <a class="link" href="https://github.com/felipeestreladev/eco">GitHub</a>
+  <a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/eco.exe">Baixar</a>
+</header>
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>O som do seu PC na caixa do outro cômodo.</h1>
+    <p class="lead">Plugue a caixa em um computador parado com Linux. O Windows envia o som pela sua rede, e ela toca.</p>
+    <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/eco.exe">Baixar para Windows</a>
+    <p class="note">Grátis. O computador da caixa precisa do <a href="#servidor">servidor do Eco</a>.</p>
+  </div>
+  <div class="art"><div class="rings"><i></i><i></i><i></i></div><div class="frame"><img src="app.png" alt="Eco tocando, com controle de volume" width="1000" height="1416"></div></div>
+</div>
+<section class="wrap">
+  <h2>Três passos</h2>
+  <p class="sub">Sem cabo atravessando a casa e sem mais uma caixa Bluetooth pra carregar.</p>
+  <div class="grid">
+    <article class="card reveal"><div class="num">1</div><h3>Ligue a caixa</h3><p>Na saída de áudio de um computador com Linux, rodando o servidor.</p></article>
+    <article class="card reveal"><div class="num">2</div><h3>Abra o Eco</h3><p>No Windows, digite o endereço do servidor e ligue <b>Enviar som</b>.</p></article>
+    <article class="card reveal"><div class="num">3</div><h3>Dê o play</h3><p>O som sai na caixa e os alto-falantes do PC ficam mudos.</p></article>
+  </div>
+</section>
+<section class="wrap">
+  <h2>Do seu jeito</h2>
+  <p class="sub">Escolha o atraso, inicie com o Windows em segundo plano e controle o volume até pelo navegador.</p>
+  <div class="shots">
+    <div class="frame reveal"><img src="opcoes.png" alt="Opções do Eco no Windows" width="1000" height="1600" loading="lazy"></div>
+    <div class="frame reveal"><img src="servidor.png" alt="Página de controle aberta no navegador" width="1000" height="1860" loading="lazy"></div>
+  </div>
+</section>
+<section class="wrap" id="servidor">
+  <h2>Instale o servidor</h2>
+  <p class="sub">No computador onde a caixa está ligada, com Docker.</p>
+  <pre class="reveal">git clone https://github.com/felipeestreladev/eco.git
+cd eco/server
+docker compose up -d --build</pre>
+  <p class="sub" style="margin:16px auto 0">Depois abra <b>http://IP-DO-SERVIDOR:8090</b> e clique em <b>Tocar teste</b>.</p>
+</section>
+<section class="wrap">
+  <h2>Sem enganação</h2>
+  <p class="sub">O que vale saber antes de baixar.</p>
+  <details><summary>Funciona fora de casa?</summary><p>Não. Os dois computadores precisam estar na mesma rede local.</p></details>
+  <details><summary>Tem atraso?</summary><p>Tem. No Wi-Fi em que foi testado, só com 140 ms de buffer tocou um minuto sem cortar; 30 e 60 ms picotaram. Pra música não incomoda; em vídeo e jogo dá pra perceber. Cabo de rede deve ajudar, mas ainda não foi medido.</p></details>
+  <details><summary>É seguro?</summary><p>Não há senha nem criptografia: quem estiver na sua rede pode tocar som na caixa e mudar o volume. Não use em rede pública.</p></details>
+  <details><summary>Aparece na lista de saídas do Windows?</summary><p>Não sozinho: o Eco captura o som e silencia o PC. Para ter um dispositivo na lista, dá para combinar com o VB-CABLE (combinação ainda não testada).</p></details>
+  <details><summary>O Windows avisou que o programa é desconhecido</summary><p>Ele não é assinado. Clique em <b>Mais informações</b> e <b>Executar assim mesmo</b>, ou compile o código você mesmo.</p></details>
+</section>
+<section class="wrap end">
+  <h2>Ponha a caixa pra trabalhar</h2>
+  <p class="sub">Um programa pequeno de um lado, um servidor de menos de 1 MB de RAM do outro.</p>
+  <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/eco.exe">Baixar para Windows</a>
+</section>
+</main>
+<footer>Eco, por <a href="https://github.com/felipeestreladev">felipeestreladev</a></footer>
+<script>
+const seen = new IntersectionObserver(entries => entries.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.replace('wait', 'on');
+  seen.unobserve(e.target);
+  e.target.addEventListener('animationend', () => e.target.classList.remove('on'), { once: true });
+}), { threshold: .15 });
+document.querySelectorAll('.reveal').forEach((el, i) => { el.classList.add('wait'); el.style.animationDelay = (i % 3) * 90 + 'ms'; seen.observe(el); });
+</script>
+</body>
+</html>

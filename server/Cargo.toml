@@ -1,0 +1,13 @@
+[package]
+name = "eco-server"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+alsa = "0.9"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true
