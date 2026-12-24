@@ -46,17 +46,25 @@ Filename: "{app}\eco.exe"; Description: "Abrir o Eco"; Flags: nowait postinstall
 
 [Code]
 // A running copy is asked to quit, so it restores the PC's sound before being replaced or removed.
-procedure QuitEco(Exe: String);
-var Code: Integer;
+// It is asked over its local address: running an old eco.exe would start it instead of closing it.
+procedure QuitEco;
+var Http: Variant;
 begin
-  if FileExists(Exe) then
-    Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  try
+    Http := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    Http.SetTimeouts(1000, 1000, 2000, 2000);
+    Http.Open('POST', 'http://127.0.0.1:47810/api/app?quit=1', False);
+    Http.SetRequestHeader('X-Caixa', '1');
+    Http.Send('');
+    Sleep(1500);
+  except
+    // not running
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  QuitEco(ExpandConstant('{app}\eco.exe'));
-  QuitEco(ExpandConstant('{localappdata}\Eco\eco.exe'));
+  QuitEco;
   Result := '';
 end;
 
@@ -64,7 +72,7 @@ procedure CurUninstallStepChanged(Step: TUninstallStep);
 begin
   if Step = usUninstall then
   begin
-    QuitEco(ExpandConstant('{app}\eco.exe'));
+    QuitEco;
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Eco');
   end;
 end;

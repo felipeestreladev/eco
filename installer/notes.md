@@ -11,9 +11,8 @@ curl -fsSL https://github.com/felipeestreladev/eco/releases/latest/download/inst
 
 Passo a passo completo no [README](https://github.com/felipeestreladev/eco#instalar).
 
-## Novidades
+## Correção
 
-- Instalador para Windows, com desinstalador e opção de iniciar com o sistema.
-- Instalação do servidor com um comando.
+- O instalador travava quando já havia um Eco sem instalação neste computador.
 
 Só na rede local, sem senha e sem criptografia. No Wi-Fi o som ainda pode picotar.
