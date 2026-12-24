@@ -1,0 +1,41 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar o Eco
+        working-directory: app
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Montar o instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=$($env:GITHUB_REF_NAME.TrimStart('v'))" installer\eco.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Testar instalar e desinstalar
+        shell: pwsh
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Eco"
+          Start-Process dist\EcoSetup.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          if (-not (Test-Path "$dir\eco.exe")) { throw "eco.exe não foi instalado" }
+          if (-not (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name Eco)) { throw "sem início automático" }
+          Start-Process "$dir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          Start-Sleep 5
+          if (Test-Path "$dir\eco.exe") { throw "eco.exe ficou depois de desinstalar" }
+      - name: Publicar a versão
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/target/x86_64-pc-windows-msvc/release/eco.exe server/install.sh dist/
+          cd dist
+          sha256sum EcoSetup.exe eco.exe install.sh > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" EcoSetup.exe eco.exe install.sh SHA256SUMS.txt \
+            --title "Eco ${GITHUB_REF_NAME#v}" --notes-file ../installer/notes.md

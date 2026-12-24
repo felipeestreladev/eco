@@ -17,7 +17,8 @@ html{scroll-behavior:smooth;background:var(--mist);color-scheme:only light}
 ::-webkit-scrollbar{width:12px}::-webkit-scrollbar-thumb{background:#BFD6FD;border:3px solid var(--mist);border-radius:99px}::-webkit-scrollbar-thumb:hover{background:#3B82F6}
 body{color:var(--ink);font:400 16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;background:radial-gradient(70% 620px at 100% 0,rgba(219,234,254,.85),transparent),radial-gradient(45% 520px at 0 400px,rgba(56,189,248,.1),transparent)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header{display:flex;align-items:center;gap:8px;padding-top:18px;animation:drop .6s var(--spring) both}
+header.wrap{padding-top:32px;padding-bottom:8px}
+header{display:flex;align-items:center;gap:8px;animation:drop .6s var(--spring) both}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:22px;font-weight:800;color:var(--ink);text-decoration:none}
 .brand img{width:42px;height:42px;transition:rotate .4s var(--spring)}.brand:hover img{rotate:-10deg}
 header .link{padding:10px 12px;border-radius:99px;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;transition:background .2s}
@@ -54,7 +55,8 @@ h2{font-size:clamp(27px,18px + 2vw,38px);font-weight:800;letter-spacing:-.02em;t
 .card:hover .num{rotate:-10deg;background:var(--blue-600);color:#fff}
 .card h3{font-size:18px;margin-bottom:6px}.card p{color:var(--slate)}
 .shots{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(250px,320px));justify-content:center;align-items:start}
-pre{background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:20px;overflow:auto;font:14px/1.7 ui-monospace,Consolas,monospace;max-width:640px;margin:0 auto}
+pre{background:var(--mist);border-radius:14px;padding:14px;margin:12px 0;white-space:pre-wrap;word-break:break-all;user-select:all;font:13px/1.6 ui-monospace,Consolas,monospace;color:var(--ink)}
+.card .btn{color:#fff}
 details{background:#fff;border-radius:18px;box-shadow:var(--shadow);margin:0 auto 12px;max-width:680px}
 summary{cursor:pointer;padding:18px 20px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
 summary::after{content:"+";color:var(--blue-600);font-size:22px;line-height:1;transition:rotate .3s var(--spring)}
@@ -71,14 +73,14 @@ a{color:var(--blue-700)}
 <header class="wrap">
   <a class="brand" href="#"><img src="icon.png" alt="">Eco</a>
   <a class="link" href="https://github.com/felipeestreladev/eco">GitHub</a>
-  <a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/eco.exe">Baixar</a>
+  <a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar</a>
 </header>
 <main>
 <div class="wrap hero">
   <div>
     <h1>O som do seu PC na caixa do outro cômodo.</h1>
     <p class="lead">Plugue a caixa em um computador parado com Linux. O Windows envia o som pela sua rede, e ela toca.</p>
-    <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/eco.exe">Baixar para Windows</a>
+    <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar para Windows</a>
     <p class="note">Grátis. O computador da caixa precisa do <a href="#servidor">servidor do Eco</a>.</p>
   </div>
   <div class="art"><div class="rings"><i></i><i></i><i></i></div><div class="frame"><img src="app.png" alt="Eco tocando, com controle de volume" width="1000" height="1416"></div></div>
@@ -100,13 +102,18 @@ a{color:var(--blue-700)}
     <div class="frame reveal"><img src="servidor.png" alt="Página de controle aberta no navegador" width="1000" height="1860" loading="lazy"></div>
   </div>
 </section>
-<section class="wrap" id="servidor">
-  <h2>Instale o servidor</h2>
-  <p class="sub">No computador onde a caixa está ligada, com Docker.</p>
-  <pre class="reveal">git clone https://github.com/felipeestreladev/eco.git
-cd eco/server
-docker compose up -d --build</pre>
-  <p class="sub" style="margin:16px auto 0">Depois abra <b>http://IP-DO-SERVIDOR:8090</b> e clique em <b>Tocar teste</b>.</p>
+<section class="wrap" id="instalar">
+  <h2>Como instalar</h2>
+  <p class="sub">Duas partes, na mesma rede. Comece pelo computador da caixa.</p>
+  <div class="grid">
+    <article class="card reveal" id="servidor"><div class="num">1</div><h3>Servidor, no Linux</h3><p>Com o Docker instalado, rode:</p>
+      <pre>curl -fsSL https://github.com/felipeestreladev/eco/releases/latest/download/install.sh | sh</pre>
+      <p>No fim aparece o endereço. Abra no navegador e clique em <b>Tocar teste</b>.</p></article>
+    <article class="card reveal"><div class="num">2</div><h3>Eco, no Windows</h3><p>Baixe o instalador e abra. Não pede administrador.</p>
+      <p style="margin:14px 0"><a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar o instalador</a></p>
+      <p>No Eco, digite o IP do servidor e ligue <b>Enviar som</b>.</p></article>
+  </div>
+  <p class="sub" style="margin:20px auto 0">Atualizar, remover e resolver problemas: veja o <a href="https://github.com/felipeestreladev/eco#instalar">passo a passo completo</a>.</p>
 </section>
 <section class="wrap">
   <h2>Sem enganação</h2>
@@ -120,7 +127,7 @@ docker compose up -d --build</pre>
 <section class="wrap end">
   <h2>Ponha a caixa pra trabalhar</h2>
   <p class="sub">Um programa pequeno de um lado, um servidor de menos de 1 MB de RAM do outro.</p>
-  <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/eco.exe">Baixar para Windows</a>
+  <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar para Windows</a>
 </section>
 </main>
 <footer>Eco, por <a href="https://github.com/felipeestreladev">felipeestreladev</a></footer>

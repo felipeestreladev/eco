@@ -42,25 +42,47 @@
 
 ## Instalar
 
-### No computador da caixa (Linux com Docker)
+São duas partes: o **servidor** no computador onde a caixa está ligada e o **Eco** no seu Windows.
+Comece pelo servidor. Os dois precisam estar na **mesma rede**.
+
+### 1. Servidor (computador da caixa, Linux)
+
+Precisa de [Docker](https://docs.docker.com/engine/install/) com `docker compose` e de uma placa de som.
+
+```bash
+curl -fsSL https://github.com/felipeestreladev/eco/releases/latest/download/install.sh | sh
+```
+
+No fim ele mostra o endereço, algo como `http://192.168.1.50:8090`. Abra no navegador e clique em **Tocar teste**.
+Anote o número (o IP): é ele que vai no Windows.
+
+<details>
+<summary>Prefiro fazer na mão</summary>
 
 ```bash
 git clone https://github.com/felipeestreladev/eco.git
 cd eco/server
 docker compose up -d --build
 ```
+</details>
 
-Abra `http://IP-DO-SERVIDOR:8090` e clique em **Tocar teste**. Se não sair som, confira a placa com `aplay -l`
-e ajuste `DEVICE` e `MIXER` no [`compose.yaml`](server/compose.yaml).
+- **Atualizar:** rode o mesmo comando de novo.
+- **Remover:** `cd ~/eco && docker compose down`
+- **Sem som no teste:** veja as placas com `aplay -l` e ajuste `DEVICE` e `MIXER` em `~/eco/compose.yaml`.
+  Depois, `docker compose up -d`. Confira também o conector (o verde é a saída).
+- **Dica:** fixe o IP desse computador no roteador, para o endereço não mudar.
 
-### No Windows (10 ou 11)
+### 2. Eco (Windows 10 ou 11)
 
-1. Baixe o **[eco.exe](../../releases/latest/download/eco.exe)** e abra. Não tem instalador.
-2. Em **Endereço do servidor**, digite o IP do computador da caixa.
-3. Ligue **Enviar som**.
+1. Baixe o **[EcoSetup.exe](../../releases/latest/download/EcoSetup.exe)** e abra. Não pede administrador.
+   Se o Windows avisar que o programa é desconhecido, clique em **Mais informações** e **Executar assim mesmo**.
+2. No Eco, em **Endereço do servidor**, digite o IP anotado.
+3. Ligue **Enviar som** e dê o play em qualquer coisa.
 
-O programa não é assinado: se o Windows avisar, clique em **Mais informações** e **Executar assim mesmo**.
-Ele usa o WebView2, que já vem no Windows 11.
+- **Parar:** desligue **Enviar som**. O PC volta a tocar normalmente.
+- **Atraso:** comece no **Auto**. Se cortar muito, experimente **140 ms**.
+- **Desinstalar:** em Configurações do Windows, Aplicativos, procure **Eco**.
+- **Sem instalar:** o [eco.exe](../../releases/latest/download/eco.exe) sozinho também funciona.
 
 ## Leia antes de usar
 
@@ -82,6 +104,7 @@ server/  receptor no Linux: UDP → ALSA, e a página de controle
 docs/    este site
 ```
 
+- Nova versão: crie uma tag `vX.Y.Z` e o GitHub compila, testa o instalador e publica.
 - Compilar o app: `cd app && cargo build --release`
 - Portas: `4010/udp` (áudio) e `8090/tcp` (controle). O app usa `127.0.0.1:47810` pra própria janela.
 - O pacote de áudio segue o formato do [Scream](https://github.com/duncanthrax/scream): 5 bytes de cabeçalho e PCM.

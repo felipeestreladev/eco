@@ -158,15 +158,24 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
     }
 }
 
+fn request(line: &str) {
+    if let Ok(mut s) = TcpStream::connect(HOST) {
+        let request = format!("{line} HTTP/1.1\r\nHost: {HOST}\r\nX-Caixa: 1\r\n\r\n");
+        let _ = s.write_all(request.as_bytes());
+    }
+}
+
 fn main() {
+    if std::env::args().any(|a| a == "--quit") {
+        request("POST /api/app?quit=1");
+        std::thread::sleep(Duration::from_millis(1500));
+        return;
+    }
     let boot = std::env::args().any(|a| a == "--boot");
     let Ok(listener) = TcpListener::bind(HOST) else {
         // Already running: ask that copy to open its window.
-        if let Ok(mut s) = TcpStream::connect(HOST) {
-            let request = format!("POST /api/app?open=1 HTTP/1.1\r\nHost: {HOST}\r\nX-Caixa: 1\r\n\r\n");
-            let _ = s.write_all(request.as_bytes());
-            std::thread::sleep(Duration::from_millis(300));
-        }
+        request("POST /api/app?open=1");
+        std::thread::sleep(Duration::from_millis(300));
         return;
     };
     mute::restore(); // left muted by a previous run that did not exit cleanly

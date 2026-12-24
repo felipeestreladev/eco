@@ -89,7 +89,8 @@ pub fn set_autostart(on: bool) {
     }
     let Ok(current) = std::env::current_exe() else { return };
     let folder = dir("LOCALAPPDATA");
-    let target = folder.join("eco.exe");
+    let installed = current.with_file_name("unins000.exe").exists();
+    let target = if installed { current.clone() } else { folder.join("eco.exe") };
     if current != target {
         let _ = std::fs::create_dir_all(&folder);
         if std::fs::copy(&current, &target).is_err() && !target.exists() {
