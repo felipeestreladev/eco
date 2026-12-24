@@ -67,13 +67,15 @@ footer{padding:32px 20px 40px;text-align:center;color:var(--slate);font-size:14p
 a{color:var(--blue-700)}
 .on{animation:rise .7s var(--spring) both}.wait{opacity:0}
 :focus-visible{outline:3px solid var(--blue-600);outline-offset:3px}
-.code{position:relative;margin:12px 0}
-.code pre{margin:0;padding-bottom:60px}
-.copy{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:#fff;color:var(--blue-700);box-shadow:var(--shadow);font:700 14px system-ui,"Segoe UI",sans-serif;cursor:pointer;transition:background-color .3s,color .3s,scale .2s var(--spring),translate .2s,box-shadow .3s}
-.copy:hover{translate:0 -2px;box-shadow:var(--strong)}.copy:active{scale:.93}
-.copy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.code{margin:14px 0;border:1px solid var(--blue-100);border-radius:16px;background:var(--mist);overflow:hidden}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 14px;border-bottom:1px solid var(--blue-100);color:var(--slate);font-size:12px;font-weight:700;letter-spacing:.04em}
+.code pre{margin:0;padding:12px 14px 14px;border-radius:0;background:none;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.7}
+.code pre::before{content:"$ ";color:var(--blue-600);font-weight:700;user-select:none}
+.copy{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:0;border-radius:11px;background:transparent;color:var(--blue-700);font:700 13px system-ui,"Segoe UI",sans-serif;letter-spacing:0;cursor:pointer;transition:background-color .25s,color .25s,scale .2s var(--spring)}
+.copy:hover{background:#fff}.copy:active{scale:.93}
+.copy svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .copy span{display:inline-block}
-.copy.done{background:#10B981;color:#fff}
+.copy.done,.copy.done:hover{background:#E7F8F1;color:#047857}
 .copy.done svg{animation:tick .45s var(--spring)}
 .copy.swap span{animation:word .35s var(--spring)}
 @keyframes tick{from{scale:.2;rotate:-60deg}}
@@ -118,7 +120,7 @@ a{color:var(--blue-700)}
   <p class="sub">Duas partes, na mesma rede. Comece pelo computador da caixa.</p>
   <div class="grid">
     <article class="card reveal" id="servidor"><div class="num">1</div><h3>Servidor, no Linux</h3><p>Com o Docker instalado, rode:</p>
-      <div class="code"><pre>curl -fsSL https://github.com/felipeestreladev/eco/releases/latest/download/install.sh | sh</pre><button class="copy" type="button" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg><span>Copiar</span></button></div>
+      <div class="code"><div class="bar">TERMINAL<button class="copy" type="button" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg><span>Copiar</span></button></div><pre>curl -fsSL https://<wbr>github.com/<wbr>felipeestreladev/<wbr>eco/<wbr>releases/<wbr>latest/<wbr>download/<wbr>install.sh | sh</pre></div>
       <p>No fim aparece o endereço. Abra no navegador e clique em <b>Tocar teste</b>.</p></article>
     <article class="card reveal"><div class="num">2</div><h3>Eco, no Windows</h3><p>Baixe o instalador e abra. Não pede administrador.</p>
       <p style="margin:14px 0"><a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar o instalador</a></p>
@@ -151,7 +153,7 @@ const seen = new IntersectionObserver(entries => entries.forEach(e => {
 }), { threshold: .15 });
 document.querySelectorAll('.reveal').forEach((el, i) => { el.classList.add('wait'); el.style.animationDelay = (i % 3) * 90 + 'ms'; seen.observe(el); });
 document.querySelectorAll('.copy').forEach(button => {
-  const code = button.parentElement.querySelector('pre'), label = button.querySelector('span'), icon = button.querySelector('svg'), idle = icon.innerHTML;
+  const code = button.closest('.code').querySelector('pre'), label = button.querySelector('span'), icon = button.querySelector('svg'), idle = icon.innerHTML;
   let timer;
   const show = (text, ok) => {
     button.classList.remove('done', 'swap');
