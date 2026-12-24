@@ -26,8 +26,11 @@ pub struct Shared {
     pub config: Mutex<Config>,
     /// Why nothing is being sent, or which device is in use.
     pub note: Mutex<String>,
+    pub devices: Mutex<Vec<String>>,
     pub quit: AtomicBool,
     pub open: AtomicBool,
+    /// Cached so the window does not run `reg` on every refresh.
+    pub autostart: AtomicBool,
 }
 
 struct App {
@@ -58,6 +61,7 @@ fn apply(app: &mut App, window: HWND) {
     }
     let changed = app.applied.as_ref().is_none_or(|a| a.server != config.server || a.delay != config.delay);
     app.checked = Instant::now();
+    *app.shared.devices.lock().unwrap_or_else(|e| e.into_inner()) = audio::outputs();
     let wanted = if config.send && !config.server.is_empty() { audio::resolve(&config.source) } else { None };
     if failed || changed || wanted.as_deref() != app.sender.as_ref().map(|s| s.device.as_str()) {
         app.sender = None;
@@ -171,8 +175,10 @@ fn main() {
     let shared = Arc::new(Shared {
         config: Mutex::new(config),
         note: Mutex::default(),
+        devices: Mutex::new(audio::outputs()),
         quit: AtomicBool::new(false),
         open: AtomicBool::new(show),
+        autostart: AtomicBool::new(config::autostart()),
     });
     web::serve(listener, shared.clone(), HOST.into());
     APP.set(Some(App { shared, sender: None, applied: None, checked: Instant::now(), tray: false, muted: None }));

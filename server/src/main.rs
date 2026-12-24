@@ -17,6 +17,8 @@ pub struct Status {
     pub source: Option<IpAddr>,
     pub format: String,
     pub delay: u32,
+    /// Loudest sample since the page last asked, 0 to 100.
+    pub level: u32,
 }
 
 pub fn is_local(ip: IpAddr) -> bool {
@@ -120,6 +122,10 @@ fn main() -> std::io::Result<()> {
             s.last = Some(Instant::now());
             s.source = Some(from.ip());
             s.delay = target;
+            if buf[1] == 16 {
+                let peak = buf[HEADER..len].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]).unsigned_abs()).max();
+                s.level = s.level.max((u32::from(peak.unwrap_or(0)) * 100).div_ceil(32768));
+            }
             s.format = format!("{} kHz · {} bits", f64::from(rate) / 1000.0, buf[1]);
         }
         let Some((pcm, rate)) = out.as_ref() else { continue };

@@ -65,7 +65,7 @@ main>.card:nth-of-type(1){animation-delay:.08s}main>.card:nth-of-type(2){animati
 .eq i{width:5px;height:28px;border-radius:99px;background:linear-gradient(#38BDF8,#1D4ED8);transform:scaleY(.18);animation:idle 2.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.13s)}
 .playing .eq i{animation:dance calc(.55s + var(--d)*.09s) ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.17s)}
 @keyframes idle{50%{transform:scaleY(.34)}}
-@keyframes dance{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+@keyframes dance{from{transform:scaleY(.15)}to{transform:scaleY(var(--amp,1))}}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:700;background:var(--blue-100);color:#45557A;transition:background-color .3s,color .3s}
 .playing .pill{background:var(--live-soft);color:var(--live-text)}
 .lost .pill{background:var(--danger-soft);color:var(--danger-text)}
@@ -85,6 +85,8 @@ main>.card:nth-of-type(1){animation-delay:.08s}main>.card:nth-of-type(2){animati
 .row:has(.switch[aria-checked=true]) .badge{background:var(--blue-600);color:#fff}
 #spk .a1,#spk .a2{transition:opacity .25s,transform .35s var(--spring);transform-origin:8px 12px}
 #spk.v0 .a1,#spk.v0 .a2,#spk.v1 .a2{opacity:0;transform:scale(.4)}
+#detail,#soundlabel,#percent,#state,#picked,#note{display:inline-block}
+.detail{display:block!important}
 output{color:var(--blue-700);font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;transition:scale .2s var(--spring)}
 .sliding output{scale:1.18}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:10px 0 14px;background:none;--p:0%;outline:none}
@@ -205,18 +207,32 @@ ol b{color:var(--ink)}
 const $ = id => document.getElementById(id);
 const local = location.hostname === '127.0.0.1';
 let dragging = false, pending = null, sending = false, shown = 0, frame = 0, devices = '';
+const hold = {};
+// A control shows the new value at once; older answers must not flip it back.
+function wanted(key, value) { hold[key] = { value: String(value), until: Date.now() + 4000 }; }
+function current(key, value) {
+  const h = hold[key];
+  if (h && h.value !== String(value) && Date.now() < h.until) return h.value;
+  delete hold[key];
+  return String(value);
+}
 $('addr').textContent = location.hostname;
 for (let i = 0; i < 17; i++) {
   const bar = document.createElement('i');
   bar.style.cssText = `--i:${i};--d:${(i * 7) % 5}`;
   $('eq').append(bar);
 }
+// The old text leaves upwards, the new one comes from below.
 function text(element, value) {
-  if (element.textContent === value) return;
-  element.textContent = value;
-  element.classList.remove('swap');
-  void element.offsetWidth;
-  element.classList.add('swap');
+  if (element.dataset.next === value || (!element.dataset.next && element.textContent === value)) return;
+  element.dataset.next = value;
+  element.getAnimations().forEach(a => a.cancel());
+  const out = element.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-7px)', filter: 'blur(3px)' }], { duration: 110, easing: 'ease-in' });
+  out.onfinish = () => {
+    element.textContent = value;
+    delete element.dataset.next;
+    element.animate([{ opacity: 0, transform: 'translateY(9px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 280, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  };
 }
 function fill(v) {
   $('volume').style.setProperty('--p', v + '%');
@@ -237,10 +253,13 @@ function glide(target) {
 function show(s) {
   $('hero').className = 'card hero' + (s.playing ? ' playing' : '');
   text($('state'), s.playing ? 'Tocando' : 'Aguardando som');
-  $('detail').textContent = !s.playing ? 'Toque no círculo para testar' : (s.source === '127.0.0.1' ? 'Som de teste' : 'De ' + s.source) + ' · ' + s.format + ' · buffer ' + s.delay + ' ms';
+  text($('detail'), !s.playing ? 'Toque no círculo para testar' : (s.source === '127.0.0.1' ? 'Som de teste' : 'De ' + s.source) + ' · buffer ' + s.delay + ' ms · nível ' + (s.level ?? 0) + '%');
+  $('eq').style.setProperty('--amp', Math.min(1, .2 + Math.sqrt(s.level ?? 0) / 8));
   if (!dragging && pending === null && Math.round(shown) !== s.volume) glide(s.volume);
-  else if (!dragging && pending === null) $('percent').textContent = s.volume + '%';
-  $('sound').setAttribute('aria-checked', s.on);
+  else if (!dragging && pending === null) text($('percent'), s.volume + '%');
+  const on = current('sound', s.on);
+  $('sound').setAttribute('aria-checked', on);
+  text($('soundlabel'), on === 'true' ? 'Som ligado' : 'Som mudo');
 }
 async function call(path, method = 'GET') {
   try {
@@ -265,7 +284,13 @@ $('volume').addEventListener('input', e => {
   $('percent').textContent = pending + '%'; fill(pending); flush();
 });
 $('volume').addEventListener('change', () => { dragging = false; $('volcard').classList.remove('sliding'); });
-$('sound').addEventListener('click', () => call('/api/sound?on=' + ($('sound').getAttribute('aria-checked') === 'true' ? 0 : 1), 'POST'));
+$('sound').addEventListener('click', () => {
+  const on = $('sound').getAttribute('aria-checked') !== 'true';
+  wanted('sound', on);
+  $('sound').setAttribute('aria-checked', on);
+  text($('soundlabel'), on ? 'Som ligado' : 'Som mudo');
+  call('/api/sound?on=' + (on ? 1 : 0), 'POST');
+});
 $('test').addEventListener('click', () => call('/api/test', 'POST'));
 $('orb').addEventListener('click', () => call('/api/test', 'POST'));
 document.addEventListener('pointerdown', e => {
@@ -300,7 +325,7 @@ document.addEventListener('pointerdown', e => { if (!$('pick').contains(e.target
 
 function options(a) {
   text($('note'), a.note);
-  document.querySelectorAll('[data-key]').forEach(b => b.setAttribute('aria-checked', a[b.dataset.key]));
+  document.querySelectorAll('[data-key]').forEach(b => b.setAttribute('aria-checked', current(b.dataset.key, a[b.dataset.key])));
   const items = [['', 'Automático (saída do PC)'], ...a.devices.map(d => [d, d])];
   const next = JSON.stringify([items, a.source]);
   if (next !== devices && list.hidden) {
@@ -314,7 +339,7 @@ function options(a) {
     text($('picked'), (items.find(([value]) => value === a.source) || [0, a.source])[1]);
   }
   const buttons = [...$('delay').querySelectorAll('button')];
-  const index = Math.max(0, buttons.findIndex(b => +b.dataset.ms === a.delay));
+  const index = Math.max(0, buttons.findIndex(b => b.dataset.ms === current('delay', a.delay)));
   buttons.forEach((b, i) => b.setAttribute('aria-checked', i === index));
   $('delay').querySelector('i').style.translate = index * 100 + '% 0';
   if (document.activeElement !== $('server')) $('server').value = a.server;
@@ -330,8 +355,19 @@ async function app(query) {
 if (local) {
   $('howto').hidden = true;
   $('app').hidden = false;
-  document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => app(b.dataset.key + '=' + (b.getAttribute('aria-checked') === 'true' ? 0 : 1))));
-  $('delay').addEventListener('click', e => { const b = e.target.closest('button'); if (b) app('delay=' + b.dataset.ms); });
+  document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    wanted(b.dataset.key, on);
+    b.setAttribute('aria-checked', on);
+    app(b.dataset.key + '=' + (on ? 1 : 0));
+  }));
+  $('delay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    wanted('delay', b.dataset.ms);
+    const all = [...$('delay').querySelectorAll('button')];
+    all.forEach(x => x.setAttribute('aria-checked', x === b));
+    $('delay').querySelector('i').style.translate = all.indexOf(b) * 100 + '% 0';
+    app('delay=' + b.dataset.ms);
+  });
   $('server').addEventListener('change', e => app('server=' + encodeURIComponent(e.target.value.trim())));
   $('quit').addEventListener('click', () => app('quit=1'));
   addEventListener('contextmenu', e => e.preventDefault());

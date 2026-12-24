@@ -95,13 +95,13 @@ fn handle(mut stream: TcpStream, status: &Mutex<Status>, card: &str, port: u16) 
         _ => return respond(&mut stream, "404 Not Found", "text/plain", "not found"),
     }
     let (volume, on) = mixer(card, None, None).unwrap_or((0, false));
-    let (playing, source, format, delay) = {
-        let s = status.lock().unwrap_or_else(|e| e.into_inner());
+    let (playing, source, format, delay, level) = {
+        let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
         let playing = s.last.is_some_and(|t| t.elapsed() < Duration::from_millis(1500));
-        (playing, s.source.map(|ip| ip.to_string()).unwrap_or_default(), s.format.clone(), s.delay)
+        (playing, s.source.map(|ip| ip.to_string()).unwrap_or_default(), s.format.clone(), s.delay, std::mem::take(&mut s.level))
     };
     let body = format!(
-        r#"{{"playing":{playing},"source":"{source}","format":"{format}","delay":{delay},"volume":{volume},"on":{on}}}"#
+        r#"{{"playing":{playing},"source":"{source}","format":"{format}","delay":{delay},"level":{level},"volume":{volume},"on":{on}}}"#
     );
     respond(&mut stream, "200 OK", "application/json", &body)
 }

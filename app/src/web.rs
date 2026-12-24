@@ -64,7 +64,9 @@ fn proxy(server: &str, method: &str, target: &str) -> Option<Vec<u8>> {
 fn state(shared: &Shared) -> String {
     let c = shared.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let note = shared.note.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    let devices: Vec<String> = crate::audio::outputs().iter().map(|n| json(n)).collect();
+    let names = shared.devices.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let cable = names.iter().any(|n| n.starts_with("CABLE Input"));
+    let devices: Vec<String> = names.iter().map(|n| json(n)).collect();
     format!(
         r#"{{"server":{},"source":{},"send":{},"only":{},"delay":{},"tray":{},"background":{},"autostart":{},"note":{},"cable":{},"devices":[{}]}}"#,
         json(&c.server),
@@ -74,9 +76,9 @@ fn state(shared: &Shared) -> String {
         c.delay,
         c.tray,
         c.background,
-        config::autostart(),
+        shared.autostart.load(Ordering::SeqCst),
         json(&note),
-        crate::audio::outputs().iter().any(|n| n.starts_with("CABLE Input")),
+        cable,
         devices.join(",")
     )
 }
@@ -101,7 +103,10 @@ fn handle(mut stream: TcpStream, shared: &Shared, host: &str) -> std::io::Result
             let (key, value) = query.split_once('=').unwrap_or((query, ""));
             let value = decode(value);
             match key {
-                "autostart" => config::set_autostart(value == "1"),
+                "autostart" => {
+                    config::set_autostart(value == "1");
+                    shared.autostart.store(config::autostart(), Ordering::SeqCst);
+                }
                 "open" => shared.open.store(true, Ordering::SeqCst),
                 "quit" => shared.quit.store(true, Ordering::SeqCst),
                 _ => {
@@ -126,7 +131,8 @@ fn handle(mut stream: TcpStream, shared: &Shared, host: &str) -> std::io::Result
 pub fn serve(listener: TcpListener, shared: Arc<Shared>, host: String) {
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            let _ = handle(stream, &shared, &host);
+            let (shared, host) = (shared.clone(), host.clone());
+            std::thread::spawn(move || handle(stream, &shared, &host));
         }
     });
 }
