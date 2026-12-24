@@ -67,7 +67,7 @@ Ele usa o WebView2, que já vem no Windows 11.
 - **Só na rede local.** Use o mesmo roteador nos dois computadores.
 - **Sem senha e sem criptografia.** Quem estiver na sua rede pode tocar som na caixa e mexer no volume. Não use em rede pública.
 - **O atraso depende da rede.** O valor escolhido é só o buffer; captura e rede somam mais. No Wi-Fi em que foi testado,
-  só 140 ms tocou um minuto inteiro sem cortar; 30 e 60 ms picotaram. Com cabo de rede dá pra esperar menos, mas isso ainda não foi medido.
+  houve cortes em todas as opções: num minuto, cerca de 20 com 30 ou 60 ms e 9 com 140 ms. Com cabo de rede dá pra esperar menos, mas isso ainda não foi medido.
 - **Vídeo e jogo:** com atraso alto, a boca sai fora de sincronia. Pra música não faz diferença.
 - **Não aparece como dispositivo** na lista de saídas do Windows. Se quiser isso, instale o
   [VB-CABLE](https://vb-audio.com/Cable/), escolha **CABLE Input** como saída e o Eco captura dele sozinho (não testado).

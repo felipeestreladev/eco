@@ -48,7 +48,8 @@ fn open(device: &str, h: &[u8]) -> Result<(PCM, u32), alsa::Error> {
         hw.set_format(format)?;
         hw.set_channels(u32::from(h[2]))?;
         hw.set_rate(rate, ValueOr::Nearest)?;
-        hw.set_period_size_near(i64::from(rate / 400), ValueOr::Nearest)?; // 2.5 ms
+        // Many cards allow only 32 periods, so short periods would cap the whole buffer.
+        hw.set_period_size_near(i64::from(rate / 100), ValueOr::Nearest)?; // 10 ms
         hw.set_buffer_size_near(i64::from(rate / 2))?; // room for any target
         pcm.hw_params(&hw)?;
     }
@@ -59,7 +60,9 @@ fn open(device: &str, h: &[u8]) -> Result<(PCM, u32), alsa::Error> {
 /// Audio that has to pile up before playback (re)starts.
 fn set_target(pcm: &PCM, rate: u32, ms: u32) -> Result<(), alsa::Error> {
     let sw = pcm.sw_params_current()?;
-    sw.set_start_threshold(i64::from(rate * ms / 1000))?;
+    // A threshold above the buffer would never be reached and nothing would play.
+    let room = pcm.hw_params_current()?.get_buffer_size()? - i64::from(rate / 50);
+    sw.set_start_threshold(i64::from(rate * ms / 1000).min(room))?;
     pcm.sw_params(&sw)
 }
 
