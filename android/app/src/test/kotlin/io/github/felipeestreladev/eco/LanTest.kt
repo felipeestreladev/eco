@@ -13,7 +13,7 @@ import kotlin.concurrent.thread
 class LanTest {
     @Test
     fun acceptsOnlyPrivateIpv4() {
-        for (ip in listOf("10.0.0.1", "172.16.0.1", "172.31.255.254", "192.168.1.18")) assertTrue(ip, Lan.isPrivate(ip))
+        for (ip in listOf("10.0.0.1", "172.16.0.1", "172.31.255.254", "192.168.1.50")) assertTrue(ip, Lan.isPrivate(ip))
         for (ip in listOf(
             "", "8.8.8.8", "127.0.0.1", "172.15.0.1", "172.32.0.1", "192.169.1.1", "100.64.0.1", "192.168.1", "192.168.1.256",
             "192.168.1.1.1", "192.168.01.1", "192.168.1.-1", "192.168.1.1:80", "192.168.1.1@evil.com", " 192.168.1.1", "eco.local",

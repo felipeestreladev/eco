@@ -229,7 +229,7 @@ mod tests {
         std::env::set_var("APPDATA", &folder); // away from the real settings
         let mut c = Config::load();
         assert!(c.server.is_empty() && c.servers.is_empty());
-        c.manage("add", "192.168.1.18|Sala = açaí | 👩🏽‍❤️‍💋‍👨🏽 \"x\"").unwrap();
+        c.manage("add", "192.168.1.50|Sala = açaí | 👩🏽‍❤️‍💋‍👨🏽 \"x\"").unwrap();
         c.set("send", "1");
         c.save();
         c.manage("add", "192.168.1.19|Quarto").unwrap();
@@ -242,8 +242,8 @@ mod tests {
 
     #[test]
     fn migrates_the_single_address() {
-        let c = Config::parse("server=192.168.1.18\nsend=1\nonly=1\n");
-        assert_eq!((c.server.as_str(), list(&c)), ("192.168.1.18", vec![("192.168.1.18", "Caixa")]));
+        let c = Config::parse("server=192.168.1.50\nsend=1\nonly=1\n");
+        assert_eq!((c.server.as_str(), list(&c)), ("192.168.1.50", vec![("192.168.1.50", "Caixa")]));
         assert!(Config::parse(&c.text()) == c);
         // An old version changed the address and the list came from elsewhere.
         let c = Config::parse("server=10.0.0.9\nsaved=10.0.0.1|Sala\n");
