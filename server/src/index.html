@@ -40,12 +40,13 @@ header p{color:var(--slate);font-size:13px}
 
 .card{background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:20px;animation:rise .65s var(--spring) both;transition:translate .25s var(--ease),box-shadow .25s}
 .card:hover{translate:0 -3px;box-shadow:var(--shadow-up)}
-main>.card:nth-of-type(1){animation-delay:.08s}main>.card:nth-of-type(2){animation-delay:.18s}main>.card:nth-of-type(3){animation-delay:.28s}
+main>.card:nth-of-type(1){animation-delay:.08s}main>.card:nth-of-type(2){animation-delay:.18s}main>.card:nth-of-type(n+3){animation-delay:.28s}
 @keyframes rise{from{opacity:0;transform:translateY(34px) scale(.95)}}
 .r{animation:slide .5s var(--ease) both;animation-delay:calc(.3s + var(--i)*60ms)}
 @keyframes slide{from{opacity:0;transform:translateX(-14px)}}
 
 .hero{text-align:center;overflow:hidden;position:relative;z-index:0}
+.place{font-size:17px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .stage{position:relative;height:200px;display:grid;place-items:center}
 .rings{position:absolute;width:230px;height:230px;opacity:.45;transition:opacity .5s}
 .rings i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(59,130,246,.45);background:rgba(59,130,246,.09);opacity:0;animation:ring 5.4s linear infinite}
@@ -70,6 +71,12 @@ main>.card:nth-of-type(1){animation-delay:.08s}main>.card:nth-of-type(2){animati
 .playing .pill{background:var(--live-soft);color:var(--live-text)}
 .lost .pill{background:var(--danger-soft);color:var(--danger-text)}
 .lost .core{filter:grayscale(.8);animation:none}
+.muted .pill{background:var(--slate);color:#fff}
+.muted .core{background:linear-gradient(135deg,#45557A,#8496B8);animation:none}
+.muted .core .w{opacity:.3;animation:none}
+.muted .rings{opacity:0}
+.muted .eq i{background:#BFD6FD;animation:none}
+.muted .dot::after{animation:none}
 .dot{position:relative;width:10px;height:10px;border-radius:50%;background:currentColor}
 .dot::after{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;animation:pulse 1.8s linear infinite}
 .playing .dot,.playing .dot::after{background:var(--live)}
@@ -141,7 +148,48 @@ small{display:block;color:var(--slate);font-size:13px;line-height:1.4}
 .seg button{position:relative;min-height:40px;border:0;background:none;color:#45557A;font:700 14px system-ui,"Segoe UI",sans-serif;cursor:pointer;transition:color .25s,scale .15s var(--spring)}
 .seg button:active{scale:.94}
 .seg button[aria-checked=true]{color:var(--blue-700)}
-.hint{margin-top:8px;color:var(--slate);font-size:13px}
+.hint{margin-top:8px;font-weight:400;color:var(--slate);font-size:13px}
+/* opens and closes at the height of its content */
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .35s var(--ease),opacity .25s,visibility .35s}
+.fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .35s var(--ease),opacity .3s,visibility 0s}
+.fold>div{min-height:0;min-width:0;overflow:hidden}
+#total{color:var(--slate);font-size:13px;font-variant-numeric:tabular-nums}
+#list{margin:6px 0 0;padding:0;list-style:none}
+.line{display:flex;align-items:center;gap:2px;margin-top:8px;padding-right:6px;border-radius:18px;background:var(--mist);transition:background-color .3s}
+.line:hover{background:var(--blue-50)}
+.line:has([aria-pressed=true]){background:var(--blue-100)}
+.choose{flex:1;min-width:0;min-height:60px;display:flex;align-items:center;gap:12px;padding:8px 6px 8px 14px;border:0;border-radius:18px;background:none;color:var(--ink);font:400 15px/1.35 system-ui,"Segoe UI",sans-serif;text-align:left;cursor:pointer}
+.choose>span{min-width:0}
+.choose b,.choose small{display:block;overflow-wrap:anywhere}
+.choose small{font-variant-numeric:tabular-nums}
+.line:has([aria-pressed=true]) small{color:#45557A}
+.tick{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;color:#fff;box-shadow:inset 0 0 0 2px #BFD6FD;transition:background-color .25s,box-shadow .25s,scale .25s var(--spring)}
+.tick .icon{width:14px;height:14px;stroke-width:3.4;scale:0;transition:scale .3s var(--spring)}
+.choose:hover .tick{scale:1.12}
+[aria-pressed=true] .tick{background:var(--blue-600);box-shadow:inset 0 0 0 2px var(--blue-600)}
+[aria-pressed=true] .tick .icon{scale:1}
+.act{width:40px;height:40px;flex:none;display:grid;place-items:center;border:0;border-radius:14px;background:none;color:#45557A;cursor:pointer;transition:background-color .2s,color .2s,scale .2s var(--spring)}
+.act .icon{width:20px;height:20px}
+.act:hover,.act[aria-expanded=true]{background:#fff;color:var(--blue-700)}
+.act.del:hover,.act.del[aria-expanded=true]{color:var(--danger-text)}
+.act:active{scale:.9}
+.line :focus-visible,.panel :focus-visible{outline-offset:-3px}
+.panel{padding:2px 2px 8px}
+.panel .field{margin-top:12px}
+.count{float:right;color:var(--slate);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;transition:color .2s}
+.count.over{color:var(--danger-text);font-weight:700}
+.field input[aria-invalid=true]{border-color:var(--danger-text)}
+.err{padding-top:8px;color:var(--danger-text);font-size:13px;font-weight:600}
+.ask{padding-top:12px;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.acts{display:flex;gap:10px;margin-top:12px}
+.mini{position:relative;overflow:hidden;flex:1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;background:var(--blue-100);color:var(--blue-700);font:700 15px system-ui,"Segoe UI",sans-serif;cursor:pointer;transition:scale .2s var(--spring),translate .2s var(--ease),opacity .25s}
+.mini:hover{translate:0 -1px}.mini:active{scale:.95}
+.mini.main{background:var(--brand);color:#fff}
+.mini.bad{background:var(--danger-text);color:#fff}
+.mini:disabled{opacity:.55;cursor:default;translate:none;scale:none}
+#add{width:100%;margin-top:14px}
+#add .icon{transition:rotate .35s var(--spring)}
+#add[aria-expanded=true] .icon{rotate:45deg}
 a{color:var(--blue-700)}
 ol{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:12px}
 ol li{display:flex;gap:12px;align-items:center;color:var(--slate);font-size:14px}
@@ -157,6 +205,7 @@ ol b{color:var(--ink)}
   <div><h1>Eco</h1><p>Seu som, na caixa do outro lado</p></div>
 </header>
 <section class="card hero" id="hero">
+  <p class="place" id="place" hidden></p>
   <div class="stage">
     <div class="rings"><i></i><i></i><i></i></div>
     <button class="core" id="orb" aria-label="Tocar teste"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="6.5" fill="#fff"/><path class="w" d="M41.4 21.6A14 14 0 0 1 41.4 42.4M22.6 21.6A14 14 0 0 0 22.6 42.4"/><path class="w w2" d="M47.4 14.9A23 23 0 0 1 47.4 49.1M16.6 14.9A23 23 0 0 0 16.6 49.1"/></svg></button>
@@ -182,6 +231,24 @@ ol b{color:var(--ink)}
     <li class="r" style="--i:2"><span class="badge">3</span><span>Ligue <b>Enviar som</b>.</span></li>
   </ol>
 </section>
+<section class="card" id="servers" hidden>
+  <div class="row"><h2 id="l-servers">Servidores</h2><span id="total"></span></div>
+  <div class="fold" id="none"><div><p class="hint">Nenhum servidor ainda. Use o endereço que aparece no fim da instalação na caixa.</p></div></div>
+  <ul id="list" aria-labelledby="l-servers"></ul>
+  <button class="mini" id="add" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="l-add">Adicionar servidor</span></button>
+  <div class="fold" id="adding"><div></div></div>
+</section>
+<template id="t-row"><li class="fold"><div>
+  <div class="line"><button class="choose" aria-pressed="false"><span class="tick"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b></b><small></small></span></button><button class="act" aria-expanded="false" title="Editar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5"/></svg></button><button class="act del" aria-expanded="false" title="Remover"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>
+  <div class="fold"><div></div></div>
+  <div class="fold"><div><div class="panel"><p class="ask"></p><div class="acts"><button class="mini bad">Remover</button><button class="mini">Cancelar</button></div></div></div></div>
+</div></li></template>
+<template id="t-form"><form class="panel" novalidate>
+  <label class="field"><span class="count" aria-hidden="true"></span>Nome<input autocomplete="off" placeholder="Sala"></label>
+  <label class="field">Endereço IP<input inputmode="decimal" autocomplete="off" placeholder="192.168.1.50"></label>
+  <div class="fold"><div><p class="err" role="alert"></p></div></div>
+  <div class="acts"><button class="mini main" type="submit"></button><button class="mini" type="button">Cancelar</button></div>
+</form></template>
 <section class="card" id="app" hidden>
   <h2>Este computador</h2>
   <div class="row opt r" style="--i:0"><span class="label"><span class="badge"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg></span><span id="l-send">Enviar som<small id="note"></small></span></span><button class="switch" data-key="send" role="switch" aria-checked="false" aria-labelledby="l-send"></button></div>
@@ -199,15 +266,16 @@ ol b{color:var(--ink)}
   <div class="row opt r" style="--i:2"><span class="label"><span class="badge"><svg class="icon" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><span id="l-auto">Iniciar com o Windows</span></span><button class="switch" data-key="autostart" role="switch" aria-checked="false" aria-labelledby="l-auto"></button></div>
   <div class="row opt r" style="--i:3"><span class="label"><span class="badge"><svg class="icon" viewBox="0 0 24 24"><path d="M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11z"/></svg></span><span id="l-bg">Iniciar em segundo plano</span></span><button class="switch" data-key="background" role="switch" aria-checked="false" aria-labelledby="l-bg"></button></div>
   <div class="row opt r" style="--i:4"><span class="label"><span class="badge"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M14 15h3"/></svg></span><span id="l-tray">Mostrar na bandeja<small>Sem o ícone, abra o Eco de novo.</small></span></span><button class="switch" data-key="tray" role="switch" aria-checked="false" aria-labelledby="l-tray"></button></div>
-  <label class="field r" style="--i:5">Endereço do servidor<input id="server" inputmode="decimal" autocomplete="off" placeholder="192.168.1.50"></label>
   <button class="quit" id="quit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Fechar o Eco</button>
 </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const local = location.hostname === '127.0.0.1';
-let dragging = false, pending = null, sending = false, shown = 0, frame = 0, devices = '';
+const local = location.host === '127.0.0.1:47810';
+let dragging = false, pending = null, sending = false, shown = 0, frame = 0, devices = '', last = null;
 const hold = {};
+// Selected server in the app. The epoch changes with it, so an answer from the previous one is ignored.
+let target = null, epoch = 0, switching = 0;
 // A control shows the new value at once; older answers must not flip it back.
 function wanted(key, value) { hold[key] = { value: String(value), until: Date.now() + 4000 }; }
 function current(key, value) {
@@ -250,22 +318,39 @@ function glide(target) {
     if (k < 1) frame = requestAnimationFrame(step);
   })(start);
 }
+// Also called by the mute switch, before the server answers.
+function hero(s, on) {
+  $('hero').className = 'card hero' + (!on ? ' muted' : s.playing ? ' playing' : '');
+  text($('state'), !on ? 'Caixa no mudo' : s.playing ? 'Tocando' : 'Aguardando som');
+  text($('detail'), !on ? 'Para ouvir, ligue o som na chave logo abaixo' : !s.playing ? 'Toque no círculo para testar' : (s.source === '127.0.0.1' ? 'Som de teste' : 'De ' + s.source) + ' · buffer ' + s.delay + ' ms');
+}
 function show(s) {
-  $('hero').className = 'card hero' + (s.playing ? ' playing' : '');
-  text($('state'), s.playing ? 'Tocando' : 'Aguardando som');
-  text($('detail'), !s.playing ? 'Toque no círculo para testar' : (s.source === '127.0.0.1' ? 'Som de teste' : 'De ' + s.source) + ' · buffer ' + s.delay + ' ms · nível ' + (s.level ?? 0) + '%');
+  last = s;
+  const on = current('sound', s.on);
+  hero(s, on === 'true');
   $('eq').style.setProperty('--amp', Math.min(1, .2 + Math.sqrt(s.level ?? 0) / 8));
   if (!dragging && pending === null && Math.round(shown) !== s.volume) glide(s.volume);
   else if (!dragging && pending === null) text($('percent'), s.volume + '%');
-  const on = current('sound', s.on);
   $('sound').setAttribute('aria-checked', on);
   text($('soundlabel'), on === 'true' ? 'Som ligado' : 'Som mudo');
 }
 async function call(path, method = 'GET') {
+  if (switching || (local && target === null)) return;
+  if (target === '') {
+    $('hero').className = 'card hero';
+    text($('state'), 'Sem servidor');
+    text($('detail'), 'Adicione um servidor na lista abaixo');
+    return;
+  }
+  const mine = epoch, headers = { 'X-Caixa': '1' };
+  if (target) headers['X-Server'] = target;
   try {
-    const r = await fetch(path, { method, headers: { 'X-Caixa': '1' }, signal: AbortSignal.timeout(3000) });
-    show(await r.json());
+    const r = await fetch(path, { method, headers, signal: AbortSignal.timeout(3000) });
+    const s = await r.json();
+    if (mine === epoch) show(s);
   } catch {
+    if (mine !== epoch) return;
+    last = null;
     $('hero').className = 'card hero lost';
     text($('state'), 'Sem conexão');
     $('detail').textContent = 'Tentando de novo';
@@ -289,12 +374,13 @@ $('sound').addEventListener('click', () => {
   wanted('sound', on);
   $('sound').setAttribute('aria-checked', on);
   text($('soundlabel'), on ? 'Som ligado' : 'Som mudo');
+  if (last) hero(last, on);
   call('/api/sound?on=' + (on ? 1 : 0), 'POST');
 });
 $('test').addEventListener('click', () => call('/api/test', 'POST'));
 $('orb').addEventListener('click', () => call('/api/test', 'POST'));
 document.addEventListener('pointerdown', e => {
-  const button = e.target.closest('.btn,.quit');
+  const button = e.target.closest('.btn,.quit,.mini');
   if (!button) return;
   const box = button.getBoundingClientRect(), size = box.width * 2.2, dot = document.createElement('span');
   dot.className = 'ripple';
@@ -323,8 +409,139 @@ list.addEventListener('keydown', e => {
 });
 document.addEventListener('pointerdown', e => { if (!$('pick').contains(e.target)) openList(false); });
 
+// Forgets everything that belonged to the previous server.
+function retarget(ip) {
+  target = ip; epoch++;
+  pending = last = null; delete hold.sound;
+  cancelAnimationFrame(frame);
+  $('percent').getAnimations().forEach(a => a.cancel()); delete $('percent').dataset.next;
+  $('percent').textContent = '--';
+  $('hero').className = 'card hero';
+  text($('state'), 'Conectando'); text($('detail'), '');
+}
+const rows = new Map(), LIMIT = 24, MAX = 16;
+let opened = null; // one form or question at a time
+function unfold(fold, opener, focus) {
+  if (opened) { opened.fold.classList.remove('open'); opened.opener.setAttribute('aria-expanded', false); }
+  opened = fold && opened?.fold !== fold ? { fold, opener } : null;
+  if (!opened) return;
+  fold.classList.add('open'); opener.setAttribute('aria-expanded', true);
+  focus.focus({ preventScroll: true });
+  setTimeout(() => { if (opened?.fold === fold) fold.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 360);
+}
+function back() { const opener = opened?.opener; unfold(); opener?.focus(); }
+// An emoji made of several code points counts as one, as in config.rs.
+function letters(s) { return [...new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }).segment(s)].length; }
+// The app checks everything again; this only answers sooner and points at the field.
+function problem(name, ip, own) {
+  if (!name) return [0, 'Dê um nome ao servidor'];
+  if (/[\p{Cc}\u2028-\u202E\u2066-\u2069]/u.test(name)) return [0, 'O nome tem um caractere que não pode ser usado'];
+  if (letters(name) > LIMIT) return [0, `O nome pode ter até ${LIMIT} caracteres`];
+  if (!/^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(?!$)|$)){4}$/.test(ip)) return [1, 'Use um endereço IP como 192.168.1.50'];
+  if (ip !== own && rows.has(ip)) return [1, 'Esse endereço já está na lista'];
+}
+function form(fold, opener, label, own, query) {
+  const f = $('t-form').content.firstElementChild.cloneNode(true), fields = [...f.querySelectorAll('input')];
+  const count = f.querySelector('.count'), error = f.querySelector('.err'), save = f.querySelector('.main');
+  const fail = (at, message) => {
+    fields.forEach((x, i) => x.setAttribute('aria-invalid', i === at));
+    if (message) error.textContent = message;
+    error.closest('.fold').classList.toggle('open', !!message);
+    fields[at]?.focus();
+  };
+  const refresh = () => {
+    const n = letters(fields[0].value.trim());
+    count.textContent = `${n}/${LIMIT}`; count.classList.toggle('over', n > LIMIT);
+    fail();
+  };
+  save.textContent = label;
+  f.addEventListener('input', refresh);
+  f.querySelector('[type=button]').addEventListener('click', back);
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (save.disabled) return;
+    const [name, ip] = fields.map(x => x.value.trim()), bad = problem(name, ip, own());
+    if (bad) return fail(...bad);
+    save.disabled = true;
+    const a = await app(query(ip, encodeURIComponent(name)));
+    save.disabled = false;
+    if (a.error) fail(-1, a.error);
+    else if (opened?.fold === fold) back();
+  });
+  fold.firstElementChild.append(f);
+  return (name, ip) => { fields[0].value = name; fields[1].value = ip; refresh(); unfold(fold, opener, fields[0]); };
+}
+async function select(ip) {
+  if (ip === target) return;
+  switching++;
+  retarget(ip);
+  const mine = epoch;
+  rows.forEach((r, key) => r.pick.setAttribute('aria-pressed', key === ip));
+  text($('place'), rows.get(ip).data.name);
+  await app('select=' + ip);
+  switching--;
+  if (mine === epoch) call('/api/status');
+}
+function row(s) {
+  const li = $('t-row').content.firstElementChild.cloneNode(true);
+  const [pick, edit, del] = li.querySelectorAll('.line button'), [editing, removing] = li.querySelectorAll('.fold');
+  const [yes, no] = removing.querySelectorAll('button'), ask = li.querySelector('.ask');
+  const r = { li, pick, edit, del, data: s, name: li.querySelector('b'), ip: li.querySelector('small') };
+  r.name.textContent = s.name; r.ip.textContent = s.ip;
+  const change = form(editing, edit, 'Salvar', () => r.data.ip, (ip, name) => `edit=${r.data.ip}|${ip}|${name}`);
+  pick.addEventListener('click', () => select(r.data.ip));
+  edit.addEventListener('click', () => change(r.data.name, r.data.ip));
+  del.addEventListener('click', () => { ask.textContent = `Remover “${r.data.name}” da lista?`; unfold(removing, del, no); });
+  no.addEventListener('click', back);
+  yes.addEventListener('click', async () => {
+    const all = [...$('list').querySelectorAll('li:not([inert])')], near = all[all.indexOf(li) + 1] ?? all[all.indexOf(li) - 1];
+    yes.disabled = true;
+    const a = await app('remove=' + r.data.ip);
+    yes.disabled = false;
+    if (a.error) ask.textContent = a.error;
+    else { unfold(); (near?.querySelector('.choose') ?? $('add')).focus(); }
+  });
+  $('list').append(li);
+  li.offsetHeight; // so the opening is animated
+  li.classList.add('open');
+  return r;
+}
+function servers(a) {
+  const gone = [...rows.keys()].filter(ip => !a.servers.some(s => s.ip === ip)), fresh = a.servers.filter(s => !rows.has(s.ip));
+  if (gone.length === 1 && fresh.length === 1) { // the same line with another address
+    rows.set(fresh[0].ip, rows.get(gone[0]));
+    rows.delete(gone.pop());
+  }
+  gone.forEach(ip => {
+    const { li } = rows.get(ip);
+    rows.delete(ip);
+    li.inert = true; li.classList.remove('open');
+    setTimeout(() => li.remove(), 400);
+  });
+  a.servers.forEach(s => {
+    if (!rows.has(s.ip)) rows.set(s.ip, row(s));
+    const r = rows.get(s.ip);
+    r.data = s;
+    text(r.name, s.name); text(r.ip, s.ip);
+    r.pick.setAttribute('aria-pressed', s.ip === a.server);
+    r.edit.setAttribute('aria-label', 'Editar ' + s.name); r.del.setAttribute('aria-label', 'Remover ' + s.name);
+  });
+  const full = rows.size >= MAX;
+  $('none').classList.toggle('open', !rows.size);
+  $('total').textContent = rows.size ? `${rows.size} de ${MAX}` : '';
+  if (full && opened?.opener === $('add')) unfold();
+  $('add').disabled = full;
+  text($('l-add'), full ? 'Limite de servidores atingido' : 'Adicionar servidor');
+  const name = rows.get(a.server)?.data.name ?? '';
+  $('place').hidden = !name;
+  text($('place'), name);
+  if (a.server === target) return;
+  if (target !== null) retarget(a.server); else target = a.server;
+  call('/api/status');
+}
 function options(a) {
   text($('note'), a.note);
+  servers(a);
   document.querySelectorAll('[data-key]').forEach(b => b.setAttribute('aria-checked', current(b.dataset.key, a[b.dataset.key])));
   const items = [['', 'Automático (saída do PC)'], ...a.devices.map(d => [d, d])];
   const next = JSON.stringify([items, a.source]);
@@ -342,19 +559,36 @@ function options(a) {
   const index = Math.max(0, buttons.findIndex(b => b.dataset.ms === current('delay', a.delay)));
   buttons.forEach((b, i) => b.setAttribute('aria-checked', i === index));
   $('delay').querySelector('i').style.translate = index * 100 + '% 0';
-  if (document.activeElement !== $('server')) $('server').value = a.server;
 }
+// Changes go one at a time, and only the answer to the latest is drawn: an older list would bring back what was removed.
+let changes = 0, waiting = 0, line = Promise.resolve();
 async function app(query) {
+  if (!query) return waiting ? undefined : ask('', changes);
+  const mine = ++changes;
+  waiting++;
+  line = line.then(() => ask('?' + query, mine));
+  const a = await line;
+  waiting--;
+  if (a.error) app();
+  return a;
+}
+async function ask(query, mine) {
   try {
-    const r = await fetch('/api/app' + (query ? '?' + query : ''), { method: query ? 'POST' : 'GET', headers: { 'X-Caixa': '1' } });
-    options(await r.json());
+    const r = await fetch('/api/app' + query, { method: query ? 'POST' : 'GET', headers: { 'X-Caixa': '1' }, signal: AbortSignal.timeout(5000) });
+    const a = await r.json();
+    if (!a.error && mine === changes) options(a);
+    return a;
   } catch {
     text($('note'), 'O Eco foi fechado');
+    return { error: 'O Eco foi fechado' };
   }
 }
 if (local) {
   $('howto').hidden = true;
-  $('app').hidden = false;
+  $('app').hidden = $('servers').hidden = false;
+  const add = form($('adding'), $('add'), 'Adicionar', () => null, (ip, name) => `add=${ip}|${name}`);
+  $('add').addEventListener('click', () => add('', ''));
+  $('servers').addEventListener('keydown', e => { if (e.key === 'Escape' && opened) back(); });
   document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => {
     const on = b.getAttribute('aria-checked') !== 'true';
     wanted(b.dataset.key, on);
@@ -368,7 +602,6 @@ if (local) {
     $('delay').querySelector('i').style.translate = all.indexOf(b) * 100 + '% 0';
     app('delay=' + b.dataset.ms);
   });
-  $('server').addEventListener('change', e => app('server=' + encodeURIComponent(e.target.value.trim())));
   $('quit').addEventListener('click', () => app('quit=1'));
   addEventListener('contextmenu', e => e.preventDefault());
   (async function watch() { if (!document.hidden) await app(); setTimeout(watch, 2000); })();

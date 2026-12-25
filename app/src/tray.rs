@@ -1,4 +1,5 @@
 //! Notification-area icon with plain Win32 calls.
+use crate::config::Config;
 use std::mem::{size_of, zeroed};
 use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -9,6 +10,8 @@ pub const MESSAGE: u32 = WM_APP + 1;
 pub const OPEN: i32 = 1;
 pub const SEND: i32 = 2;
 pub const QUIT: i32 = 3;
+/// The first server; the others follow.
+pub const SERVER: i32 = 100;
 
 pub fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
@@ -45,12 +48,21 @@ pub fn hide(window: HWND) {
 }
 
 /// Shows the menu at the pointer and returns the chosen entry (0 if none).
-pub fn menu(window: HWND, sending: bool) -> i32 {
+pub fn menu(window: HWND, config: &Config) -> i32 {
     unsafe {
         let menu = CreatePopupMenu();
-        let checked = if sending { MF_CHECKED } else { 0 };
+        let checked = if config.send { MF_CHECKED } else { 0 };
         AppendMenuW(menu, MF_STRING, OPEN as usize, wide("Abrir").as_ptr());
         AppendMenuW(menu, MF_STRING | checked, SEND as usize, wide("Enviar som").as_ptr());
+        if config.servers.len() > 1 {
+            let list = CreatePopupMenu(); // destroyed together with the menu
+            for (i, server) in config.servers.iter().enumerate() {
+                let checked = if server.ip == config.server { MF_CHECKED } else { 0 };
+                let name = wide(&server.name.replace('&', "&&")); // a single & marks a shortcut
+                AppendMenuW(list, MF_STRING | checked, SERVER as usize + i, name.as_ptr());
+            }
+            AppendMenuW(menu, MF_POPUP, list as usize, wide("Servidor").as_ptr());
+        }
         AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
         AppendMenuW(menu, MF_STRING, QUIT as usize, wide("Sair").as_ptr());
         let mut point: POINT = zeroed();

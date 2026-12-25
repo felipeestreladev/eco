@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Eco logo (64 x 64) scaled into the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.2"
+        android:scaleY="1.2"
+        android:translateX="15.6"
+        android:translateY="15.6">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M25.5,32a6.5,6.5 0 1 0 13,0a6.5,6.5 0 1 0 -13,0z" />
+        <path
+            android:pathData="M41.4,21.6A14,14 0 0 1 41.4,42.4M22.6,21.6A14,14 0 0 0 22.6,42.4M47.4,14.9A23,23 0 0 1 47.4,49.1M16.6,14.9A23,23 0 0 0 16.6,49.1"
+            android:strokeWidth="4.8"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

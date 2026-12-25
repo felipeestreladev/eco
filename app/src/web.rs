@@ -67,9 +67,12 @@ fn state(shared: &Shared) -> String {
     let names = shared.devices.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let cable = names.iter().any(|n| n.starts_with("CABLE Input"));
     let devices: Vec<String> = names.iter().map(|n| json(n)).collect();
+    let servers: Vec<String> =
+        c.servers.iter().map(|s| format!(r#"{{"ip":{},"name":{}}}"#, json(&s.ip), json(&s.name))).collect();
     format!(
-        r#"{{"server":{},"source":{},"send":{},"only":{},"delay":{},"tray":{},"background":{},"autostart":{},"note":{},"cable":{},"devices":[{}]}}"#,
+        r#"{{"server":{},"servers":[{}],"source":{},"send":{},"only":{},"delay":{},"tray":{},"background":{},"autostart":{},"note":{},"cable":{},"devices":[{}]}}"#,
         json(&c.server),
+        servers.join(","),
         json(&c.source),
         c.send,
         c.only,
@@ -107,18 +110,29 @@ fn handle(mut stream: TcpStream, shared: &Shared, host: &str) -> std::io::Result
                     config::set_autostart(value == "1");
                     shared.autostart.store(config::autostart(), Ordering::SeqCst);
                 }
+                "add" | "edit" | "remove" | "select" => {
+                    let done = shared.config.lock().unwrap_or_else(|e| e.into_inner()).manage(key, &value);
+                    if let Err(text) = done {
+                        let body = format!(r#"{{"error":{}}}"#, json(text));
+                        return respond(&mut stream, "400 Bad Request", "application/json", &body);
+                    }
+                    shared.save();
+                }
                 "open" => shared.open.store(true, Ordering::SeqCst),
                 "quit" => shared.quit.store(true, Ordering::SeqCst),
                 _ => {
-                    let mut c = shared.config.lock().unwrap_or_else(|e| e.into_inner());
-                    c.set(key, &value);
-                    c.save();
+                    shared.config.lock().unwrap_or_else(|e| e.into_inner()).set(key, &value);
+                    shared.save();
                 }
             }
             respond(&mut stream, "200 OK", "application/json", &state(shared))
         }
         (_, p) if p.starts_with("/api/") => {
             let server = shared.config.lock().unwrap_or_else(|e| e.into_inner()).server.clone();
+            // The page says which server it means, so a volume change cannot land on another one after a switch.
+            if lower.contains("\r\nx-server:") && !lower.contains(&format!("\r\nx-server: {server}\r\n")) {
+                return respond(&mut stream, "409 Conflict", "text/plain", "other server");
+            }
             match proxy(&server, method, target) {
                 Some(answer) => stream.write_all(&answer),
                 None => respond(&mut stream, "502 Bad Gateway", "text/plain", "offline"),

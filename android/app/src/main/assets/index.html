@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="only light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Eco Controle</title>
+<style>
+/* Same tokens, curves and keyframes as server/src/index.html. */
+:root{--blue-700:#1D4ED8;--blue-600:#2563EB;--blue-500:#3B82F6;--sky:#38BDF8;--blue-100:#DBEAFE;--blue-50:#EEF5FF;--mist:#F4F8FF;--ink:#0B1B3F;--slate:#5B6B8C;--live:#10B981;--live-text:#047857;--live-soft:#E7F8F1;--danger-text:#C81E1E;--danger-soft:#FEF1F1;--brand:linear-gradient(135deg,#1D4ED8,#2563EB);--shadow:0 8px 24px rgba(37,99,235,.12);--shadow-up:0 16px 36px rgba(37,99,235,.18);--shadow-strong:0 10px 24px rgba(37,99,235,.28);--spring:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.2,.8,.2,1);--top:0px;--bottom:0px;--kb:0px;--zoom:1;--d:min(calc(100vw - 48px),41vh,380px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html{background:var(--mist);color-scheme:only light;overscroll-behavior:none}
+::-webkit-scrollbar{display:none}
+body{margin:0;color:var(--ink);font:400 16px/1.5 system-ui,Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y}
+.glow{position:fixed;z-index:-1;border-radius:50%;pointer-events:none}
+.glow.a{width:620px;height:620px;top:-320px;right:-280px;background:radial-gradient(closest-side,rgba(191,219,254,.95),rgba(219,234,254,0));animation:drift 14s ease-in-out infinite alternate}
+.glow.b{width:520px;height:520px;top:45%;left:-300px;background:radial-gradient(closest-side,rgba(56,189,248,.2),rgba(56,189,248,0));animation:drift 18s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(-60px,70px) scale(1.15)}}
+main{min-height:100vh;max-width:480px;margin:0 auto;padding:calc(var(--top) + 12px) 20px calc(max(var(--bottom),var(--kb)) + 20px);display:flex;flex-direction:column;justify-content:space-between;gap:14px;transition:scale .45s var(--ease),opacity .45s}
+.sheeted main{scale:.95}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+h2{font-size:20px;font-weight:800;letter-spacing:-.02em}
+button{border:0;padding:0;font:700 16px system-ui,Roboto,sans-serif;color:inherit;background:none}
+.icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+header{display:flex;align-items:center;gap:12px;animation:drop .6s var(--spring) both}
+header>svg{width:48px;height:48px;flex:none;filter:drop-shadow(0 8px 14px rgba(37,99,235,.3))}
+.w{fill:none;stroke:#fff;stroke-width:4.8;stroke-linecap:round;animation:wave 2.4s ease-in-out infinite}
+.w2{animation-delay:.3s}
+@keyframes wave{0%,100%{opacity:1}50%{opacity:.35}}
+h1{font-size:28px;font-weight:800;letter-spacing:-.035em;line-height:1.1;background:linear-gradient(100deg,#1D4ED8 20%,#38BDF8 45%,#1D4ED8 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 6s linear infinite}
+@keyframes sheen{from{background-position:120% 0}to{background-position:-130% 0}}
+@keyframes drop{from{opacity:0;transform:translateY(-18px)}}
+@keyframes rise{from{opacity:0;transform:translateY(34px) scale(.95)}}
+.round{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--blue-600);box-shadow:var(--shadow);transition:scale .25s var(--spring),opacity .3s}
+.round .icon{transition:rotate .5s var(--spring)}
+.round.down{scale:.88}
+.chip{display:flex;align-items:center;gap:9px;min-width:0;min-height:48px;margin-left:auto;padding:4px 14px 4px 16px;border-radius:99px;background:#fff;color:var(--ink);box-shadow:var(--shadow);font-size:15px;transition:scale .25s var(--spring),opacity .3s}
+.chip.down{scale:.94}
+.chip .icon{width:20px;height:20px;color:var(--blue-600);transition:rotate .35s var(--spring)}
+.sheeted .chip .icon{rotate:180deg}
+/* User text: one line, cut with an ellipsis, and its writing direction cannot leak out. */
+.name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
+.led{position:relative;width:10px;height:10px;flex:none;border-radius:50%;background:#A9B8D6;transition:background-color .3s}
+.led::after{content:"";position:absolute;inset:0;border-radius:inherit;background:inherit;opacity:0}
+.led.on{background:var(--live)}.led.off{background:var(--danger-text)}
+.led.on::after,.led.wait::after{animation:pulse 1.8s linear infinite}
+
+.hero{text-align:center;animation:rise .65s .08s var(--spring) both}
+.dial{position:relative;width:var(--d);height:var(--d);margin:0 auto;border-radius:50%;background:#fff;box-shadow:var(--shadow-up);display:grid;place-items:center;transition:width .5s var(--ease),height .5s var(--ease)}
+.gauge{position:absolute;inset:0;width:100%;height:100%;outline:none}
+.gauge path{fill:none;stroke-width:18;stroke-linecap:round}
+.gauge .track{stroke:var(--blue-100)}
+.gauge .value{stroke:url(#arc);transition:opacity .4s}
+.gauge .orbit{stroke:url(#arc);stroke-dasharray:16 200;opacity:0;transform-origin:160px 160px;transition:opacity .4s;animation:orbit 1.5s linear infinite}
+.gauge .closed{stroke:var(--blue-100);opacity:0;transition:opacity .4s}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.gauge .grab{stroke:transparent;stroke-width:58;pointer-events:stroke}
+.thumb{transform-origin:160px 160px;transition:opacity .4s}
+.thumb g{transform-origin:298px 160px;transition:scale .25s var(--spring)}
+.sliding .thumb g{scale:1.3}
+.gauge:focus-visible .thumb g{scale:1.3}
+.thumb .halo{fill:rgba(37,99,235,.16)}
+.rings{position:absolute;width:74%;height:74%;opacity:.45;transition:opacity .5s;pointer-events:none}
+.rings i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(59,130,246,.45);background:rgba(59,130,246,.09);opacity:0;animation:ring 5.4s linear infinite}
+.rings i:nth-child(2){animation-delay:-3.6s}.rings i:nth-child(3){animation-delay:-1.8s}
+@keyframes ring{0%{transform:scale(.42);opacity:0}17%{opacity:.85}100%{transform:scale(1);opacity:0}}
+.core{position:relative;width:35%;height:35%;border-radius:50%;display:grid;place-items:center;overflow:hidden;color:#fff;background:linear-gradient(135deg,#1D4ED8,#3B82F6 52%,#38BDF8);animation:breathe 3.6s ease-in-out infinite;transition:scale .25s var(--spring)}
+.lift{position:absolute;width:35%;height:35%;border-radius:50%;box-shadow:var(--shadow-strong);transition:opacity .4s}
+.core::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,#45557A,#8496B8);opacity:0;transition:opacity .4s}
+.core.down{scale:.9}
+.core svg{position:relative;width:61%;height:61%;overflow:visible}
+.core .w{stroke-width:4.4}
+.core .waves{transform-origin:32px 32px;transition:scale .45s var(--spring),opacity .3s}
+@keyframes breathe{50%{transform:scale(1.045)}}
+@keyframes beat{50%{transform:scale(1.08)}}
+output{position:absolute;left:0;right:0;bottom:4.5%;color:var(--blue-700);font-size:calc(var(--d)*.145/var(--zoom));line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;pointer-events:none;transition:scale .2s var(--spring),opacity .35s,color .35s}
+.sliding output{scale:1.12}
+.eq{display:flex;justify-content:center;align-items:center;gap:5px;height:28px;margin:18px 0 12px}
+.eq i{width:5px;height:28px;border-radius:99px;background:linear-gradient(#38BDF8,#1D4ED8);transform:scaleY(.18);animation:idle 2.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.13s)}
+@keyframes idle{50%{transform:scaleY(.34)}}
+@keyframes dance{from{transform:scaleY(.15)}to{transform:scaleY(var(--amp,1))}}
+.eq,.core{transition:scale .25s var(--spring),opacity .4s}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-size:14px;line-height:1.5;font-weight:700;background:var(--blue-100);color:#45557A;transition:background-color .3s,color .3s}
+.dot{position:relative;width:10px;height:10px;border-radius:50%;background:currentColor}
+.dot::after{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;animation:pulse 1.8s linear infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.4}to{transform:scale(2.6);opacity:0}}
+#state,#action b,#mute b,#count,.who small{display:inline-block}
+.detail{margin-top:8px;min-height:20px;color:var(--slate);font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}
+
+.playing .rings{opacity:1}
+.playing .rings i{animation-duration:2.1s}.playing .rings i:nth-child(2){animation-delay:-1.4s}.playing .rings i:nth-child(3){animation-delay:-.7s}
+.playing .core{animation:beat .7s ease-in-out infinite}
+.playing .core .w{animation-duration:.8s}
+.playing .eq i{animation:dance calc(.55s + var(--d)*.09s) ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.17s)}
+.playing .pill{background:var(--live-soft);color:var(--live-text)}
+.playing .dot,.playing .dot::after{background:var(--live)}
+.muted .core::before,.lost .core::before{opacity:1}
+.muted .waves,.lost .waves{scale:.45;opacity:0}
+.muted .rings,.lost .rings{opacity:0}
+.muted .lift,.lost .lift{opacity:0}
+.muted .value{opacity:.35}
+.muted output{color:var(--slate)}
+.muted .eq,.lost .eq{opacity:.35}
+.muted .pill{background:var(--slate);color:#fff}
+.lost .pill{background:var(--danger-soft);color:var(--danger-text)}
+.lost .value,.lost .thumb,.wait .value,.wait .thumb,.seek .value,.seek .thumb{opacity:0}
+.lost output{opacity:.4}
+.wait output,.seek output{opacity:0}
+.seek .rings,.wait .rings{opacity:1}
+.seek .rings i,.wait .rings i{animation-duration:2.8s}.seek .rings i:nth-child(2),.wait .rings i:nth-child(2){animation-delay:-1.87s}.seek .rings i:nth-child(3),.wait .rings i:nth-child(3){animation-delay:-.93s}
+.finding .value,.finding .thumb,.finding output,.finding .chip{opacity:0}
+.finding .chip,.finding .grab{pointer-events:none}
+/* Leaves room for the list of speakers. */
+.many{--d:min(64vw,29vh,300px)}
+.seek .orbit,.seek .closed,.wait .orbit,.wait .closed{opacity:1}
+
+.deck{display:grid;align-items:end;animation:rise .65s .18s var(--spring) both}
+.panel{grid-area:1/1;min-width:0;transition:opacity .3s,transform .5s var(--spring),visibility 0s}
+.panel.gone{opacity:0;visibility:hidden;transform:translateY(40px) scale(.95);transition:opacity .2s,transform .3s ease-in,visibility 0s .3s}
+/* The hidden panel must not stretch the page on small screens. */
+.panel.gone{height:0;overflow:hidden}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.key{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 8px;min-height:clamp(92px,15.5vh,150px);border-radius:44px;background:#fff;color:var(--blue-600);box-shadow:var(--shadow);transition:scale .25s var(--spring),opacity .35s,color .3s;touch-action:none}
+#mute{touch-action:manipulation}
+.key.down{scale:.92}
+.key>*{position:relative}
+.key .icon{width:44px;height:44px;stroke-width:2.6}
+.key b{font-size:15px;line-height:1.3}
+#mute .icon{width:38px;height:38px;stroke-width:2}
+#mute::before{content:"";position:absolute;inset:0;background:var(--brand);opacity:0;transform:scale(.6);border-radius:inherit;transition:opacity .3s,transform .45s var(--spring)}
+#mute[aria-pressed=true]{color:#fff}
+#mute[aria-pressed=true]::before{opacity:1;transform:none}
+.spk .a1,.spk .a2{transition:opacity .25s,transform .35s var(--spring);transform-origin:8px 12px}
+.spk .x{transform-origin:4px 4px;transform:scale(0);opacity:0;transition:opacity .15s,transform .35s var(--ease)}
+[aria-pressed=true] .a1,[aria-pressed=true] .a2{opacity:0;transform:scale(.4)}
+[aria-pressed=true] .x{opacity:1;transform:none}
+.off .key{opacity:.45}
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:20px;background:var(--brand);color:#fff;box-shadow:var(--shadow-strong);transition:scale .2s var(--spring),opacity .3s}
+.btn b{display:inline-block;font-weight:inherit}
+.btn.soft{background:var(--blue-100);color:var(--blue-700);box-shadow:none}
+.btn.down{scale:.95}
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:0;width:70px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-90px) skewX(-20deg);animation:shine 4.5s ease-in-out infinite}
+@keyframes shine{0%,60%{transform:translateX(-90px) skewX(-20deg)}85%,100%{transform:translateX(500px) skewX(-20deg)}}
+#action{margin-top:14px}
+.flip{position:relative;width:24px;height:24px;flex:none}
+.flip .icon{position:absolute;inset:0;transition:opacity .25s,scale .35s var(--spring),rotate .35s var(--spring)}
+.flip .icon:last-child,.again .flip .icon:first-child{opacity:0;scale:.3;rotate:-90deg}
+.again .flip .icon:last-child{opacity:1;scale:1;rotate:0deg}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.3;pointer-events:none;animation:ripple .6s var(--ease) forwards}
+.key .ripple{position:absolute;opacity:.18}
+@keyframes ripple{from{transform:scale(0)}to{transform:scale(1);opacity:0}}
+
+.card{background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:18px}
+.field{display:block;font-size:14px;font-weight:700}
+.field+.field{margin-top:14px}
+.field .top{display:flex;justify-content:space-between}
+#count{color:var(--slate);font-weight:400;font-variant-numeric:tabular-nums;transition:color .2s}
+#count.full{color:var(--danger-text);font-weight:700}
+.line{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.line input{flex:99 1 calc(150px*var(--zoom));min-width:0;min-height:52px;padding:0 14px;border:1.5px solid var(--blue-100);border-radius:16px;background:#fff;color:var(--ink);font:400 16px system-ui,Roboto,sans-serif;outline:none;-webkit-user-select:text;user-select:text;transition:border-color .3s}
+.line input:focus{border-color:var(--blue-600)}
+.line input::placeholder{color:#6B7A99}
+.line .btn{flex:1 0 auto;width:auto;min-height:52px;padding:0 18px;border-radius:16px}
+.busy .btn{opacity:.6}
+.error{color:var(--danger-text);font-size:14px;line-height:20px;display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s var(--ease),opacity .3s}
+.error.on{grid-template-rows:1fr;opacity:1}
+.error span{overflow:hidden;min-height:0}
+.error.on span{padding-top:8px}
+ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+#hits:not(:empty){margin-bottom:14px}
+li{display:flex;align-items:center;gap:4px;min-width:0;border-radius:20px;background:#fff;animation:rise .5s var(--spring) both}
+#hits li{box-shadow:var(--shadow)}
+.take{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:64px;padding:10px 14px;text-align:left;transition:scale .2s var(--spring)}
+.take.down{scale:.96}
+.badge{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:14px;background:var(--blue-100);color:var(--blue-600);transition:background-color .3s,color .3s}
+.badge .icon{width:22px;height:22px}
+.badge .led{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;border:3px solid #fff}
+.who{flex:1;min-width:0}
+small{display:block;font-variant-numeric:tabular-nums;color:var(--slate);font-weight:400;font-size:13px;line-height:1.4}
+.btn.danger{background:var(--danger-soft);color:var(--danger-text);box-shadow:none}
+.btn.danger.sure{background:var(--danger-text);color:#fff}
+.twin{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin-top:14px}
+.twin .btn{padding:8px 12px}
+
+#shade{position:fixed;inset:0;z-index:5;background:rgba(30,64,175,.3);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+#sheet{position:fixed;z-index:6;left:0;right:0;bottom:0;max-width:480px;max-height:calc(100vh - var(--top));overflow-y:auto;margin:0 auto;padding:22px 20px calc(max(var(--bottom),var(--kb)) + 20px);border-radius:32px 32px 0 0;background:#fff;box-shadow:0 -18px 44px rgba(37,99,235,.2),0 250px 0 #fff,0 500px 0 #fff;transform:translateY(105%);visibility:hidden;transition:transform .35s cubic-bezier(.5,0,.8,.4),visibility 0s .35s}
+.sheeted #shade{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s}
+.sheeted #sheet{transform:none;visibility:visible;transition:transform .5s var(--ease),visibility 0s}
+.row{display:flex;align-items:center;gap:12px}
+.row h2{flex:1;min-width:0}
+.sheeted .page>*{animation:rise .5s var(--spring) both;animation-delay:calc(.04s + var(--i)*45ms)}
+.sheeted .deep>*{animation-name:enter}
+@keyframes enter{from{opacity:0;transform:translateX(44px)}}
+#sheet .round{box-shadow:none;background:var(--blue-50)}
+#servers{margin:16px 0}
+#servers li{background:var(--mist);transition:background-color .3s}
+#servers li.mine{background:var(--blue-100)}
+#servers .mine .badge{background:var(--blue-600);color:#fff}
+#servers .led{border-color:var(--mist);transition:background-color .3s,border-color .3s}
+#servers .mine .led{border-color:var(--blue-100)}
+#servers .mine small{color:#45557A}
+#servers .round{margin-right:8px;background:none}
+#edit form{margin-top:16px}
+#edit .btn{margin-top:14px}
+.shake{animation:shake .4s var(--ease)!important}
+@keyframes shake{20%{transform:translateX(-9px)}45%{transform:translateX(7px)}70%{transform:translateX(-4px)}}
+@media (max-height:740px){
+:root{--d:min(calc(100vw - 48px),35vh)}
+main{gap:10px}
+.eq{margin:10px 0 8px}
+.key{min-height:84px;border-radius:32px}
+.btn{min-height:52px}
+#action{margin-top:10px}
+}
+:focus-visible{outline:3px solid var(--blue-600);outline-offset:3px}
+input:focus-visible{outline:none}
+</style>
+</head>
+<body>
+<i class="glow a"></i><i class="glow b"></i>
+<main id="main">
+<header>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D4ED8"/><stop offset=".52" stop-color="#3B82F6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#g)"/><circle cx="32" cy="32" r="6.5" fill="#fff"/><path class="w" d="M41.4 21.6A14 14 0 0 1 41.4 42.4M22.6 21.6A14 14 0 0 0 22.6 42.4"/><path class="w w2" d="M47.4 14.9A23 23 0 0 1 47.4 49.1M16.6 14.9A23 23 0 0 0 16.6 49.1"/></svg>
+  <h1>Eco</h1>
+  <button class="chip" id="chip" aria-haspopup="dialog"><span class="led wait" id="led"></span><span class="name" id="mine"></span><svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+</header>
+<section class="hero wait" id="hero">
+  <div class="dial">
+    <svg class="gauge" id="gauge" viewBox="0 0 320 320" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100">
+      <defs><linearGradient id="arc" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="298" y2="0"><stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>
+      <path class="track" d="M62.42 257.58A138 138 0 1 1 257.58 257.58"/>
+      <path class="closed" d="M62.42 257.58A138 138 0 0 0 257.58 257.58"/>
+      <path class="value" id="value" pathLength="100" stroke-dasharray="0 200" d="M62.42 257.58A138 138 0 1 1 257.58 257.58"/>
+      <path class="orbit" pathLength="100" d="M160 22A138 138 0 1 1 159.9 22"/>
+      <g class="thumb" id="thumb"><g><circle class="halo" cx="298" cy="160" r="21"/><circle cx="298" cy="160" r="17" fill="#fff"/><circle cx="298" cy="160" r="10" fill="#2563EB"/></g></g>
+      <path class="grab" id="grab" d="M62.42 257.58A138 138 0 1 1 257.58 257.58"/>
+    </svg>
+    <div class="rings"><i></i><i></i><i></i></div>
+    <span class="lift"></span>
+    <button class="core" id="orb" aria-label="Tocar teste"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="6.5" fill="#fff"/><g class="waves"><path class="w" d="M41.4 21.6A14 14 0 0 1 41.4 42.4M22.6 21.6A14 14 0 0 0 22.6 42.4"/><path class="w w2" d="M47.4 14.9A23 23 0 0 1 47.4 49.1M16.6 14.9A23 23 0 0 0 16.6 49.1"/></g></svg></button>
+    <output id="percent">--</output>
+  </div>
+  <div class="eq" id="eq" aria-hidden="true"></div>
+  <p class="pill" id="pill" role="status"><span class="dot"></span><span id="state">Conectando</span></p>
+  <p class="detail" id="detail"></p>
+</section>
+<section class="deck">
+  <div class="panel off" id="remote">
+    <div class="keys">
+      <button class="key" id="minus" aria-label="Diminuir volume"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="key" id="mute" aria-pressed="false"><svg class="icon spk" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z"/><path class="a1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="a2" d="M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M4 4l16 16"/></svg><b>Mudo</b></button>
+      <button class="key" id="plus" aria-label="Aumentar volume"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <button class="btn soft" id="action"><span class="flip"><svg class="icon" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><b>Tocar teste</b></button>
+  </div>
+  <div class="panel gone" id="find">
+    <ul id="hits"></ul>
+    <form class="card" id="quick" novalidate>
+      <label class="field">Endereço da caixa<span class="line"><input inputmode="decimal" autocomplete="off" enterkeyhint="go" maxlength="15" placeholder="192.168.1.50"><button class="btn"><b>Conectar</b></button></span></label>
+      <p class="error" role="alert"><span></span></p>
+    </form>
+    <div class="twin"><button class="btn soft" id="return">Voltar</button><button class="btn soft" id="again"><b>Procurar de novo</b></button></div>
+  </div>
+</section>
+</main>
+<div id="shade"></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="title" inert>
+  <div class="page" id="list">
+    <div class="row" style="--i:0"><h2 id="title">Suas caixas</h2><button class="round" id="close" aria-label="Fechar"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <ul id="servers" style="--i:1"></ul>
+    <div class="twin" style="--i:2"><button class="btn soft" id="search"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Procurar</button><button class="btn" id="add"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Adicionar</button></div>
+  </div>
+  <div class="page deep" id="edit" hidden>
+    <div class="row" style="--i:0"><button class="round" id="up" aria-label="Voltar"><svg class="icon" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><h2 id="what"></h2></div>
+    <form id="form" style="--i:1" novalidate>
+      <label class="field"><span class="top">Nome<span id="count"></span></span><span class="line"><input id="named" autocomplete="off" autocapitalize="words" enterkeyhint="next"></span></label>
+      <label class="field">Endereço<span class="line"><input id="address" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="15" placeholder="192.168.1.50"></span></label>
+      <p class="error" role="alert"><span></span></p>
+      <button class="btn">Salvar</button>
+    </form>
+    <button class="btn danger" id="remove" type="button" style="--i:2"><b>Remover</b></button>
+  </div>
+</section>
+<template id="speaker"><li><button class="take"><span class="badge"><svg class="icon" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="14" r="3"/><path d="M12 7h.01"/></svg></span><span class="who"><span class="name"></span><small></small></span></button></li></template>
+<script>
+const $ = id => document.getElementById(id);
+let { list: servers, ip } = JSON.parse(Eco.load());
+let view = 'remote', link = 'wait', wifi = true, fails = 0, last = null, asleep = false;
+let volume = null, on = true, shown = 0, frame = 0;
+
+for (let i = 0; i < 17; i++) {
+  const bar = document.createElement('i');
+  bar.style.cssText = `--i:${i};--d:${(i * 7) % 5}`;
+  $('eq').append(bar);
+}
+
+// The old text leaves upwards, the new one comes from below.
+function text(element, value) {
+  if (element.dataset.next === value || (!element.dataset.next && element.textContent === value)) return;
+  element.dataset.next = value;
+  element.getAnimations().forEach(a => a.cancel());
+  const out = element.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-7px)', filter: 'blur(3px)' }], { duration: 110, easing: 'ease-in' });
+  out.onfinish = () => {
+    element.textContent = value;
+    delete element.dataset.next;
+    element.animate([{ opacity: 0, transform: 'translateY(9px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 280, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  };
+}
+function shake(element) {
+  element.classList.remove('shake');
+  void element.offsetWidth;
+  element.classList.add('shake');
+  element.addEventListener('animationend', () => element.classList.remove('shake'), { once: true });
+}
+
+// ---- What is on screen
+
+function draw(v) {
+  shown = v;
+  $('percent').textContent = Math.round(v) + '%';
+  $('value').setAttribute('stroke-dasharray', v + ' 200');
+  $('thumb').style.transform = `rotate(${135 + 2.7 * v}deg)`;
+  $('eq').style.scale = '1 ' + (.45 + .0055 * v);
+}
+// The number and the arc glide to the new value instead of jumping.
+function glide(target) {
+  cancelAnimationFrame(frame);
+  const from = shown, start = performance.now();
+  (function step(now) {
+    const k = Math.min(1, Math.max(0, (now - start) / 320));
+    draw(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) frame = requestAnimationFrame(step);
+  })(start);
+}
+function setVolume(v, gliding = true) {
+  if (v === volume) return;
+  volume = v;
+  $('gauge').setAttribute('aria-valuenow', v);
+  if (gliding) glide(v); else { cancelAnimationFrame(frame); draw(v); }
+}
+function setOn(value) {
+  on = value;
+  $('mute').setAttribute('aria-pressed', !on);
+  text($('mute').querySelector('b'), on ? 'Mudo' : 'Ligar som');
+}
+function paint() {
+  let mode, state, detail;
+  if (view === 'find') {
+    mode = (scanning ? 'seek ' : found.length ? '' : 'lost') + (found.length > 1 ? 'many' : '');
+    state = scanning ? 'Procurando a caixa' : !wifi ? 'Sem Wi-Fi' : found.length === 1 ? '1 caixa encontrada' : found.length ? found.length + ' caixas encontradas' : 'Nenhuma caixa encontrada';
+    detail = !wifi && !scanning ? 'Conecte o celular ao Wi-Fi da caixa' : scanning ? 'Isso leva alguns segundos' : found.length === 1 ? 'Toque nela para controlar' : found.length ? 'Toque na que você quer controlar' : 'Confira se ela está ligada e no mesmo Wi-Fi';
+  } else if (link === 'wait') {
+    mode = 'wait'; state = 'Conectando'; detail = ip;
+  } else if (link === 'lost') {
+    mode = 'lost'; state = 'Sem conexão'; detail = wifi ? 'Tentando de novo em ' + ip : 'Conecte o celular ao Wi-Fi da caixa';
+  } else if (!on) {
+    mode = 'muted'; state = 'Caixa no mudo'; detail = last.playing ? 'Há som chegando, mas ela está muda' : 'Toque em Ligar som para ouvir';
+  } else if (last.playing) {
+    mode = 'playing'; state = 'Tocando'; detail = last.source === '127.0.0.1' ? 'Som de teste' : `De ${last.source} · buffer ${last.delay} ms`;
+  } else {
+    mode = ''; state = 'Aguardando som'; detail = 'Toque no círculo para testar';
+  }
+  $('hero').className = 'hero ' + mode + (held ? ' sliding' : '');
+  text($('state'), state);
+  text($('detail'), detail);
+  const lost = view === 'remote' && link === 'lost';
+  $('remote').classList.toggle('off', link !== 'ok');
+  $('action').classList.toggle('again', lost);
+  text($('action').querySelector('b'), lost ? 'Procurar de novo' : 'Tocar teste');
+  text($('again').firstChild, scanning ? 'Parar' : 'Procurar de novo');
+  $('return').hidden = !ip;
+  text($('mine'), chosen()?.name ?? '');
+  $('led').className = 'led ' + LEDS[link];
+  if (sheeted()) paintList();
+}
+function show(name) {
+  view = name;
+  $('main').classList.toggle('finding', name === 'find');
+  $('chip').inert = name === 'find';
+  for (const id of ['remote', 'find']) {
+    $(id).classList.toggle('gone', id !== name);
+    $(id).inert = id !== name;
+  }
+  arm();
+  paint();
+}
+
+// ---- Talking to the speaker: one request at a time, because the server also answers one at a
+// time. Whatever is still in `pending` was changed by the finger after the answer was made, so
+// that part of the answer is old and ignored; repeated volumes collapse into the latest one.
+
+// `turn` changes with the selected speaker: whatever was asked before belongs to another one.
+const pending = { on: null, test: null, volume: null };
+const calls = new Map();
+let ids = 0, busy = false, timer = 0, held = false, turn = 0;
+
+function ask(host, path) {
+  return new Promise(done => { calls.set(++ids, done); Eco.request(ids, host, path); });
+}
+function answer(id, status, hasWifi) {
+  wifi = hasWifi;
+  calls.get(id)?.(status);
+  calls.delete(id);
+}
+function canWork() {
+  if (!ip) return false;
+  // Nothing was found: the lost speaker may still come back while the user reads the screen.
+  return view === 'remote' || (auto && !scanning && !found.length && !trying && document.activeElement.tagName !== 'INPUT');
+}
+async function work() {
+  if (busy) return;
+  clearTimeout(timer);
+  // Leaving the app still delivers the last thing that was asked for.
+  if (asleep && Object.values(pending).every(v => v === null)) return;
+  if (!canWork()) { timer = setTimeout(work, 1000); return; }
+  busy = true;
+  const mine = turn, key = view === 'remote' ? Object.keys(pending).find(k => pending[k] !== null) : undefined;
+  const value = pending[key];
+  if (key) pending[key] = null;
+  const status = await ask(ip, key === 'volume' ? '/api/volume?v=' + value : key === 'on' ? '/api/sound?on=' + (value ? 1 : 0) : key ? '/api/test' : '/api/status');
+  if (mine !== turn) return;
+  busy = false;
+  if (status) {
+    fails = 0;
+    link = 'ok';
+    if (view === 'find' && canWork()) show('remote');
+    last = status;
+    if (pending.on === null) setOn(status.on);
+    if (pending.volume === null && !held) setVolume(status.volume);
+    $('eq').style.setProperty('--amp', Math.min(1, .2 + Math.sqrt(status.level) / 8));
+  } else if (++fails < 2) {
+    if ((key === 'on' || key === 'volume') && pending[key] === null) pending[key] = value;
+  } else {
+    // Old commands must not surprise anyone when the speaker comes back.
+    for (const k in pending) pending[k] = null;
+    release();
+    if (link !== 'lost' && view === 'remote') Eco.tick(2);
+    link = 'lost';
+  }
+  paint();
+  if (Object.values(pending).some(v => v !== null)) work();
+  else timer = setTimeout(work, fails === 1 ? 300 : 1000);
+}
+function connect(address) {
+  if (address !== ip || link !== 'ok') {
+    release();
+    clearTimeout(timer);
+    for (const k in pending) pending[k] = null;
+    turn++;
+    busy = false;
+    ip = address;
+    link = 'wait';
+    fails = 0;
+    volume = null;
+    save();
+  }
+  stopScan();
+  if (ip) { show('remote'); work(); } else seek(false);
+}
+function ready() {
+  if (view === 'remote' && link === 'ok') return true;
+  shake($('pill'));
+  Eco.tick(2);
+  return false;
+}
+
+// ---- Controls
+
+let repeat = 0, deadline = 0, ticked = 0;
+function order(v, gliding) {
+  setVolume(v, gliding);
+  pending.volume = v;
+  work();
+}
+/** One step; false when there is nowhere left to go. */
+function nudge(direction) {
+  const v = Math.min(100, Math.max(0, volume + direction * 5));
+  if (v !== volume) order(v);
+  const more = direction > 0 ? v < 100 : v > 0, now = performance.now();
+  // Fast steps skip ticks, or they would merge into a buzz.
+  if (!more) Eco.tick(2);
+  else if (now - ticked > 160) { Eco.tick(1); ticked = now; }
+  return more;
+}
+// One step at once, then repeated and slightly faster until release(). Used by the buttons and by
+// the phone's volume keys, which must also prove with alive() that they are still down.
+function press(direction, key) {
+  release();
+  if (!ready()) return;
+  held = true;
+  deadline = key ? performance.now() + 700 : Infinity;
+  $(direction > 0 ? 'plus' : 'minus').classList.add('down');
+  ticked = 0;
+  if (!nudge(direction)) return;
+  let wait = 230;
+  repeat = setTimeout(function again() {
+    if (performance.now() > deadline) return release();
+    if (!nudge(direction)) return;
+    wait = Math.max(110, wait * .92);
+    repeat = setTimeout(again, wait);
+  }, 350);
+}
+function alive() { deadline = performance.now() + 350; }
+function release() {
+  clearTimeout(repeat);
+  held = false;
+  $('hero').classList.remove('sliding');
+  $('plus').classList.remove('down');
+  $('minus').classList.remove('down');
+}
+for (const [id, direction] of [['plus', 1], ['minus', -1]]) {
+  const button = $(id);
+  // Keeps Android from turning a long press into a gesture of its own.
+  button.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  button.addEventListener('pointerdown', e => { button.setPointerCapture(e.pointerId); press(direction); });
+  button.addEventListener('pointermove', e => {
+    const box = button.getBoundingClientRect(), slack = 12;
+    if (held && (e.clientX < box.left - slack || e.clientX > box.right + slack || e.clientY < box.top - slack || e.clientY > box.bottom + slack)) release();
+  });
+  button.addEventListener('lostpointercapture', release);
+  // Keyboards and screen readers click without a pointer.
+  button.addEventListener('click', e => { if (e.detail === 0 && ready()) nudge(direction); });
+}
+$('mute').addEventListener('click', () => {
+  if (!ready()) return;
+  setOn(!on);
+  pending.on = on;
+  paint();
+  work();
+});
+function test() {
+  if (!ready()) return;
+  pending.test = true;
+  work();
+}
+$('orb').addEventListener('click', test);
+$('action').addEventListener('click', () => link === 'lost' ? seek(true) : test());
+
+let offset = 0;
+function pointed(e) {
+  const box = $('gauge').getBoundingClientRect();
+  const angle = Math.atan2(e.clientY - box.top - box.height / 2, e.clientX - box.left - box.width / 2) * 180 / Math.PI;
+  const turn = (angle + 225) % 360;
+  return turn > 315 ? 0 : Math.min(100, turn / 2.7);
+}
+$('grab').addEventListener('pointerdown', e => {
+  if (!ready()) return;
+  $('grab').setPointerCapture(e.pointerId);
+  held = true;
+  $('hero').classList.add('sliding');
+  Eco.tick(0);
+  const v = pointed(e);
+  // Grabbing the thumb off-centre must not move it.
+  offset = Math.abs(v - volume) < 8 ? volume - v : 0;
+  if (!offset) order(Math.round(v));
+});
+$('grab').addEventListener('pointermove', e => {
+  if (!held || !$('grab').hasPointerCapture(e.pointerId)) return;
+  const v = Math.min(100, Math.max(0, Math.round(pointed(e) + offset)));
+  // Crossing the gap at the bottom would jump between silence and full volume.
+  if (v === volume || Math.abs(v - volume) > 40) return;
+  if (Math.floor(v / 5) !== Math.floor(volume / 5)) Eco.tick(1);
+  order(v, false);
+});
+$('grab').addEventListener('lostpointercapture', release);
+// Android ignores touch-action on SVG shapes and would turn a vertical drag into scrolling.
+$('grab').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+$('gauge').addEventListener('keydown', e => {
+  const direction = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+  if (!direction) return;
+  e.preventDefault();
+  if (ready()) nudge(direction);
+});
+
+const PRESSABLE = '.btn,.key,.round,.core,.chip,.take';
+document.addEventListener('pointerdown', e => {
+  const button = e.target.closest(PRESSABLE);
+  if (!button) return;
+  const volumeKey = button.id === 'plus' || button.id === 'minus';
+  if (!volumeKey) { button.classList.add('down'); Eco.tick(0); }
+  if (!button.matches('.btn,.key')) return;
+  const box = button.getBoundingClientRect(), size = Math.max(box.width, box.height) * 2.2, dot = document.createElement('span');
+  dot.className = 'ripple';
+  dot.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - box.left - size / 2}px;top:${e.clientY - box.top - size / 2}px`;
+  button.append(dot);
+  dot.addEventListener('animationend', () => dot.remove());
+});
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => {
+  document.querySelectorAll('.down').forEach(b => { if (b.id !== 'plus' && b.id !== 'minus') b.classList.remove('down'); });
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// Swiping the hero, outside the volume arc, goes to the next speaker.
+let swipe = null;
+$('hero').addEventListener('pointerdown', e => { swipe = e.target.id === 'grab' || view !== 'remote' ? null : e; });
+document.addEventListener('pointercancel', () => { swipe = null; });
+document.addEventListener('pointerup', e => {
+  if (!swipe || e.pointerId !== swipe.pointerId) return;
+  const x = e.clientX - swipe.clientX, y = e.clientY - swipe.clientY;
+  swipe = null;
+  if (servers.length < 2 || Math.abs(x) < 60 || Math.abs(x) < 2 * Math.abs(y)) return;
+  const step = x < 0 ? 1 : -1;
+  Eco.tick(0);
+  switchTo(servers[(servers.indexOf(chosen()) + step + servers.length) % servers.length].ip, step);
+});
+
+// ---- The saved speakers: { name, ip }, where the address is unique
+
+const LIMIT = 24, LEDS = { ok: 'on', lost: 'off', wait: 'wait' };
+const chosen = () => servers.find(s => s.ip === ip);
+const sheeted = () => document.body.classList.contains('sheeted');
+// What people see as one character, so accents and emoji are never cut in half.
+const letters = value => Array.from(new Intl.Segmenter('pt-BR').segment(value), part => part.segment);
+function cleanName(value) {
+  const name = letters(value.replace(/[\p{Cc}\s]+/gu, ' ').trim()).slice(0, LIMIT).join('').trim();
+  // Invisible characters alone are not a name.
+  return /[\p{L}\p{N}\p{P}\p{S}]/u.test(name) ? name : '';
+}
+function freshName() {
+  let n = 1, name = 'Caixa';
+  while (servers.some(s => s.name === name)) name = 'Caixa ' + ++n;
+  return name;
+}
+function save() {
+  Eco.store(JSON.stringify({ list: servers.map(s => ({ name: cleanName(s.name) || 'Caixa', ip: s.ip })), ip }));
+}
+function switchTo(address, step) {
+  if (address === ip) return;
+  const x = 46 * (step || Math.sign(servers.findIndex(s => s.ip === address) - servers.indexOf(chosen())));
+  connect(address);
+  $('hero').animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+/** Uses a speaker the user picked, saving it first when it is new. */
+function use(address) {
+  if (!servers.some(s => s.ip === address)) { servers.push({ name: freshName(), ip: address }); save(); }
+  connect(address);
+}
+
+const rows = new Map();
+function speaker(name, detail) {
+  const row = $('speaker').content.firstElementChild.cloneNode(true);
+  row.querySelector('.name').textContent = name;
+  row.querySelector('small').textContent = detail;
+  return row;
+}
+function health(s) {
+  const state = s.ip === ip ? link : s.alive === undefined ? 'wait' : s.alive ? 'ok' : 'lost';
+  return [LEDS[state], `${s.ip} · ${state === 'ok' ? (s.ip === ip ? 'Em uso' : 'Disponível') : state === 'lost' ? 'Não responde' : 'Verificando'}`];
+}
+function paintList() {
+  for (const s of servers) {
+    const [led, detail] = health(s);
+    if (!rows.has(s)) {
+      const row = speaker(s.name, detail), light = document.createElement('i'), edit = document.createElement('button');
+      row.querySelector('.badge').append(light);
+      row.querySelector('.take').addEventListener('click', () => { if (rows.get(s) === row) { switchTo(s.ip); setTimeout(sheet, 160, false); } });
+      edit.className = 'round';
+      edit.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></svg>';
+      edit.addEventListener('click', () => page(s));
+      row.append(edit);
+      rows.set(s, row);
+      $('servers').append(row);
+    }
+    const row = rows.get(s);
+    row.classList.toggle('mine', s.ip === ip);
+    row.querySelector('.take').setAttribute('aria-current', s.ip === ip);
+    row.lastChild.setAttribute('aria-label', 'Editar ' + s.name);
+    row.querySelector('i').className = 'led ' + led;
+    text(row.querySelector('.name'), s.name);
+    text(row.querySelector('small'), detail);
+  }
+}
+/** Applies a layout change and slides the sheet and the rows from where they were. */
+function flip(change) {
+  const height = $('sheet').offsetHeight, tops = new Map([...rows.values()].map(row => [row, row.offsetTop]));
+  change();
+  const slide = (element, y) => y && element.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  slide($('sheet'), $('sheet').offsetHeight - height);
+  for (const [row, top] of tops) if (row.isConnected && row.offsetParent) slide(row, top - row.offsetTop);
+}
+async function forget(s) {
+  const row = rows.get(s), at = servers.indexOf(s), wasMine = s.ip === ip;
+  servers.splice(at, 1);
+  rows.delete(s);
+  if (!servers.length) sheet(false);
+  else page(null);
+  if (wasMine) connect((servers[at] || servers[at - 1])?.ip ?? '');
+  else save();
+  await row.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(70px) scale(.9)' }], { duration: 260, delay: 160, easing: 'ease-in', fill: 'forwards' }).finished;
+  flip(() => row.remove());
+}
+
+// Asks the speakers that are not in use whether they are there, only while the list is open.
+let probes = 0;
+async function probe() {
+  const mine = ++probes;
+  while (mine === probes && sheeted() && !asleep) {
+    await Promise.all(servers.filter(s => s.ip !== ip).map(async s => {
+      const address = s.ip, answered = await ask(address, '/api/status');
+      if (s.ip === address) s.alive = !!answered;
+      paintList();
+    }));
+    await new Promise(next => setTimeout(next, 3000));
+  }
+}
+
+// ---- Finding speakers. `auto` means nobody is choosing: the only answer may be used at once.
+
+let scanning = false, scans = 0, found = [], trying = false, auto = true;
+function stopScan() {
+  if (!scanning) return;
+  scanning = false;
+  scans++;
+  Eco.stopScan();
+}
+function seek(automatic) {
+  auto = automatic;
+  scanning = true;
+  found = [];
+  $('hits').replaceChildren();
+  Eco.scan(++scans);
+  show('find');
+}
+function hit(id, address) {
+  if (id !== scans || !scanning) return;
+  found.push(address);
+  const item = speaker(servers.find(s => s.ip === address)?.name ?? 'Caixa nova', address);
+  item.firstChild.addEventListener('click', () => use(address));
+  $('hits').append(item);
+  paint();
+}
+function scanned(id, hasWifi) {
+  if (id !== scans || !scanning) return;
+  scanning = false;
+  wifi = hasWifi;
+  // Never jumps to another saved speaker on its own.
+  if (auto && found.length === 1 && (!servers.length || found[0] === ip)) use(found[0]);
+  else paint();
+}
+$('again').addEventListener('click', () => { if (scanning) { stopScan(); paint(); } else seek(auto); });
+$('return').addEventListener('click', () => connect(ip));
+$('search').addEventListener('click', () => { sheet(false); seek(false); });
+
+function fail(form, message) {
+  const error = form.querySelector('.error');
+  error.firstChild.textContent = message;
+  error.classList.add('on');
+  shake(form.querySelector('.line'));
+  Eco.tick(2);
+}
+// Brazilian number pads only offer a comma.
+for (const input of document.querySelectorAll('[inputmode=decimal]')) input.addEventListener('input', () => {
+  input.value = input.value.replace(/,/g, '.').replace(/[^\d.]/g, '');
+});
+document.addEventListener('input', e => e.target.closest('form').querySelector('.error').classList.remove('on'));
+const WRONG = 'Use um endereço da rede local, como 192.168.1.50.';
+
+let refused = '';
+$('quick').addEventListener('input', () => { refused = ''; text($('quick').querySelector('b'), 'Conectar'); });
+$('quick').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = $('quick'), input = form.querySelector('input'), label = form.querySelector('b'), address = input.value;
+  if (trying) return;
+  if (!Eco.valid(address)) return fail(form, WRONG);
+  if (address !== refused) {
+    trying = true;
+    form.classList.add('busy');
+    text(label, 'Conectando');
+    const answered = await ask(address, '/api/status');
+    trying = false;
+    form.classList.remove('busy');
+    if (view !== 'find') return text(label, 'Conectar');
+    if (!answered) {
+      refused = address;
+      text(label, 'Salvar');
+      return fail(form, wifi ? `Nada respondeu em ${address}. Toque em Salvar para guardar mesmo assim.` : 'Sem Wi-Fi. Toque em Salvar para guardar mesmo assim.');
+    }
+  }
+  input.blur();
+  input.value = refused = '';
+  text(label, 'Conectar');
+  form.querySelector('.error').classList.remove('on');
+  use(address);
+});
+
+// ---- Sheet: the list, and the page that adds or edits one speaker
+
+let editing = null, before = '', sure = 0;
+/** Shows the list (null) or the form for a speaker ({} for a new one). */
+function page(s) {
+  editing = s;
+  document.activeElement.blur();
+  if (s) {
+    $('what').textContent = s.ip ? 'Editar caixa' : 'Adicionar caixa';
+    $('named').value = before = s.name ?? freshName();
+    $('address').value = s.ip ?? '';
+    $('remove').hidden = !s.ip;
+    $('form').querySelector('.error').classList.remove('on');
+    doubt();
+    count();
+  }
+  flip(() => { $('list').hidden = !!s; $('edit').hidden = !s; });
+  $('sheet').scrollTop = 0;
+}
+function count() {
+  const n = letters($('named').value).length;
+  if ($('count').textContent !== `${n}/${LIMIT}`) {
+    $('count').textContent = `${n}/${LIMIT}`;
+    $('count').animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  }
+  $('count').classList.toggle('full', n >= LIMIT);
+}
+$('named').addEventListener('input', () => {
+  const input = $('named'), now = letters(input.value);
+  if (now.length > LIMIT) {
+    // Full already: refuse the new character wherever it was typed. A long paste keeps its start.
+    const full = letters(before).length === LIMIT, at = Math.max(0, input.selectionStart - (input.value.length - before.length));
+    input.value = full ? before : now.slice(0, LIMIT).join('');
+    if (full) input.setSelectionRange(at, at);
+    shake($('count'));
+    Eco.tick(2);
+  }
+  before = input.value;
+  count();
+});
+$('named').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('address').focus(); } });
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = cleanName($('named').value), address = $('address').value, s = editing;
+  if (!name) return fail($('form'), 'Dê um nome para a caixa.');
+  if (!Eco.valid(address)) return fail($('form'), WRONG);
+  const twin = servers.find(other => other !== s && other.ip === address);
+  if (twin) return fail($('form'), `Esse endereço já é de ${twin.name}.`);
+  const moved = s.ip !== address, mine = s.ip === ip;
+  s.name = name;
+  s.ip = address;
+  if (moved) s.alive = undefined;
+  if (!servers.includes(s)) servers.push(s);
+  if (moved && mine) connect(address);
+  else save();
+  paint();
+  page(null);
+  probe();
+});
+function doubt() {
+  clearTimeout(sure);
+  sure = 0;
+  $('remove').classList.remove('sure');
+  text($('remove').firstChild, 'Remover');
+}
+$('remove').addEventListener('click', () => {
+  if (sure) { doubt(); return forget(editing); }
+  $('remove').classList.add('sure');
+  text($('remove').firstChild, 'Toque de novo para remover');
+  sure = setTimeout(doubt, 3500);
+});
+
+function sheet(open) {
+  document.body.classList.toggle('sheeted', open);
+  $('sheet').inert = !open;
+  $('main').inert = open;
+  if (open) { page(null); paintList(); probe(); } else document.activeElement.blur();
+  arm();
+}
+function arm() { Eco.catchBack(sheeted() || (view === 'find' && !!ip)); }
+function back() {
+  if (!sheeted()) connect(ip);
+  else if (editing) page(null);
+  else sheet(false);
+}
+$('chip').addEventListener('click', () => sheet(true));
+$('close').addEventListener('click', () => sheet(false));
+$('shade').addEventListener('click', () => sheet(false));
+$('add').addEventListener('click', () => page({}));
+$('up').addEventListener('click', () => page(null));
+
+function inset(top, bottom, keyboard) {
+  const style = document.documentElement.style;
+  style.setProperty('--top', top + 'px');
+  style.setProperty('--bottom', bottom + 'px');
+  style.setProperty('--kb', keyboard + 'px');
+  if (keyboard) setTimeout(() => document.activeElement.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+}
+// In the background nothing runs; resume() picks up where things were.
+function sleep() {
+  release();
+  clearTimeout(timer);
+  asleep = true;
+}
+function resume() {
+  release();
+  asleep = false;
+  if (scanning) seek(auto); else work();
+  if (sheeted()) probe();
+}
+
+// The percentage is already as big as the dial allows, so it undoes the system font scale.
+document.documentElement.style.setProperty('--zoom', Eco.zoom() / 100);
+inset(...Eco.insets().split(',').map(Number));
+if (ip) { show('remote'); work(); } else seek(true);
+</script>
+</body>
+</html>

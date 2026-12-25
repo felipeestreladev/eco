@@ -4,6 +4,7 @@
 mod audio;
 mod config;
 mod mute;
+mod reach;
 mod tray;
 mod web;
 mod window;
@@ -27,10 +28,21 @@ pub struct Shared {
     /// Why nothing is being sent, or which device is in use.
     pub note: Mutex<String>,
     pub devices: Mutex<Vec<String>>,
+    pub reach: Mutex<reach::Reach>,
     pub quit: AtomicBool,
     pub open: AtomicBool,
     /// Cached so the window does not run `reg` on every refresh.
     pub autostart: AtomicBool,
+}
+
+impl Shared {
+    /// Writes the settings without holding them: a busy disk must not delay the timer that reads them.
+    pub fn save(&self) {
+        static ONE: Mutex<()> = Mutex::new(());
+        let _one = ONE.lock();
+        let config = self.config.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        config.save();
+    }
 }
 
 struct App {
@@ -40,6 +52,10 @@ struct App {
     checked: Instant,
     tray: bool,
     muted: Option<String>,
+    /// Since when there is no route to the server.
+    offline: Option<Instant>,
+    /// The server has not answered for a while.
+    silent: bool,
 }
 
 thread_local!(static APP: RefCell<Option<App>> = const { RefCell::new(None) });
@@ -56,18 +72,26 @@ fn apply(app: &mut App, window: HWND) {
         app.tray = config.tray;
     }
     let failed = app.sender.as_ref().is_some_and(|s| s.failed.load(Ordering::SeqCst));
-    if app.applied.as_ref() == Some(&config) && !failed && app.checked.elapsed() < Duration::from_secs(3) {
+    let silent = app.shared.reach.lock().unwrap_or_else(|e| e.into_inner()).silent(&config.server, Instant::now());
+    if app.applied.as_ref() == Some(&config) && !failed && silent == app.silent && app.checked.elapsed() < Duration::from_secs(3) {
         return;
     }
     let changed = app.applied.as_ref().is_none_or(|a| a.server != config.server || a.delay != config.delay);
     app.checked = Instant::now();
+    app.silent = silent;
     *app.shared.devices.lock().unwrap_or_else(|e| e.into_inner()) = audio::outputs();
     let wanted = if config.send && !config.server.is_empty() { audio::resolve(&config.source) } else { None };
-    if failed || changed || wanted.as_deref() != app.sender.as_ref().map(|s| s.device.as_str()) {
+    let route = wanted.as_ref().and_then(|_| audio::route(&config.server));
+    app.offline = if wanted.is_some() && route.is_none() { app.offline.or_else(|| Some(Instant::now())) } else { None };
+    let stale = app.sender.as_ref().is_some_and(|s| s.stale(route));
+    if failed || changed || stale || wanted.as_deref() != app.sender.as_ref().map(|s| s.device.as_str()) {
         app.sender = None;
     }
     let note = match (&app.sender, wanted) {
+        (Some(sender), _) if sender.blocked.load(Ordering::Relaxed) => "O Windows não conseguiu enviar o som. Tentando de novo".into(),
+        (Some(_), _) if silent => "O servidor não responde. Tentando de novo".into(),
         (Some(sender), _) => format!("Enviando o som de {}", sender.device),
+        (None, Some(_)) if route.is_none() => "Esperando a rede. O envio volta sozinho".into(),
         (None, Some(device)) => match audio::start(&device, &config.server, config.delay) {
             Ok(sender) => {
                 app.sender = Some(sender);
@@ -81,7 +105,9 @@ fn apply(app: &mut App, window: HWND) {
         (None, None) => "O dispositivo escolhido não está ligado".into(),
     };
     // Mute only the device being captured, and only when it is the one the user would hear.
-    let wanted_mute = app.sender.as_ref().map(|s| s.device.clone()).filter(|name| {
+    let sending = app.sender.as_ref().map(|s| s.device.clone());
+    let device = reach::mute(sending, app.muted.clone(), app.offline.map(|t| t.elapsed()), silent);
+    let wanted_mute = device.filter(|name| {
         config.only && !name.starts_with("CABLE") && audio::default_output().as_ref() == Some(name)
     });
     if wanted_mute != app.muted {
@@ -95,18 +121,25 @@ fn apply(app: &mut App, window: HWND) {
     app.applied = Some(config);
 }
 
-fn choose(app: &App, window: HWND, choice: i32) {
+fn choose(app: &App, servers: &[config::Server], choice: i32) {
     match choice {
         tray::OPEN => app.shared.open.store(true, Ordering::SeqCst),
         tray::SEND => {
             let mut c = app.shared.config.lock().unwrap_or_else(|e| e.into_inner());
             c.send = !c.send;
-            c.save();
+            drop(c);
+            app.shared.save();
         }
         tray::QUIT => app.shared.quit.store(true, Ordering::SeqCst),
-        _ => {}
+        _ => {
+            if let Some(server) = servers.get((choice - tray::SERVER) as usize) {
+                let done = app.shared.config.lock().unwrap_or_else(|e| e.into_inner()).manage("select", &server.ip);
+                if done.is_ok() {
+                    app.shared.save();
+                }
+            }
+        }
     }
-    let _ = window;
 }
 
 unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -140,13 +173,14 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
                 WM_LBUTTONUP => window::open(),
                 WM_RBUTTONUP => {
                     // The menu runs its own message loop, so no borrow is held while it is open.
-                    let sending = APP.with_borrow(|a| {
-                        a.as_ref().is_some_and(|a| a.shared.config.lock().unwrap_or_else(|e| e.into_inner()).send)
+                    let config = APP.with_borrow(|a| {
+                        a.as_ref().map(|a| a.shared.config.lock().unwrap_or_else(|e| e.into_inner()).clone())
                     });
-                    let choice = tray::menu(window, sending);
+                    let Some(config) = config else { return 0 };
+                    let choice = tray::menu(window, &config);
                     APP.with_borrow(|a| {
                         if let Some(a) = a {
-                            choose(a, window, choice);
+                            choose(a, &config.servers, choice);
                         }
                     });
                 }
@@ -185,12 +219,14 @@ fn main() {
         config: Mutex::new(config),
         note: Mutex::default(),
         devices: Mutex::new(audio::outputs()),
+        reach: Mutex::default(),
         quit: AtomicBool::new(false),
         open: AtomicBool::new(show),
         autostart: AtomicBool::new(config::autostart()),
     });
     web::serve(listener, shared.clone(), HOST.into());
-    APP.set(Some(App { shared, sender: None, applied: None, checked: Instant::now(), tray: false, muted: None }));
+    reach::watch(shared.clone());
+    APP.set(Some(App { shared, sender: None, applied: None, checked: Instant::now(), tray: false, muted: None, offline: None, silent: false }));
 
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);

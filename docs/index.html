@@ -6,7 +6,7 @@
 <meta name="darkreader-lock">
 <meta name="color-scheme" content="only light">
 <title>Eco: o som do seu PC na caixa do outro cômodo</title>
-<meta name="description" content="Mande o som do Windows para uma caixa ligada em um computador Linux, pela rede local. Grátis, sem driver e sem nuvem.">
+<meta name="description" content="Mande o som do Windows para uma caixa ligada em um computador Linux, pela rede local, com controle remoto no Android. Grátis, sem driver e sem nuvem.">
 <meta property="og:title" content="Eco: o som do seu PC na caixa do outro cômodo">
 <meta property="og:image" content="https://felipeestreladev.github.io/eco/og.png">
 <link rel="icon" type="image/png" href="icon.png">
@@ -83,67 +83,106 @@ a{color:var(--blue-700)}
 .copy.swap span{animation:word .35s var(--spring)}
 @keyframes tick{from{scale:.2;rotate:-60deg}}
 @keyframes word{from{opacity:0;translate:0 9px;filter:blur(3px)}}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn svg{width:20px;height:20px;margin-right:10px;flex:none}
+.btn.alt{background:#fff;color:var(--blue-700);box-shadow:var(--shadow)}
+.hero .btn.alt{animation-delay:.4s}
+.art .pc{width:min(330px,78%)}
+.art{padding:0 0 30px}
+.phone{background:#fff;padding:7px;border-radius:34px;box-shadow:0 24px 60px rgba(37,99,235,.28)}
+.phone img{display:block;width:100%;height:auto;border-radius:27px}
+.art .phone{position:absolute;right:0;bottom:-10px;width:min(172px,40%);animation:rise .8s .45s var(--spring) both,float 6s 2.4s ease-in-out infinite}
+.remote{display:grid;gap:40px;align-items:center}
+.remote h2,.remote .sub{text-align:left;margin-left:0}
+.remote ul{list-style:none;display:grid;gap:14px;margin-bottom:28px}
+.remote li{display:flex;gap:14px;align-items:center;color:var(--slate)}
+.remote li b{color:var(--ink)}
+.tick{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:13px;background:var(--blue-100);color:var(--blue-700);transition:background-color .35s,color .35s,rotate .4s var(--spring)}
+.tick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.remote li:hover .tick{background:var(--blue-600);color:#fff;rotate:-10deg}
+.pair{display:flex;align-items:flex-start;justify-content:center;gap:20px}
+.pair .phone{width:min(250px,46%)}.pair .phone:last-child{margin-top:44px}
+@media(min-width:860px){.hero .actions{justify-content:flex-start}.remote{grid-template-columns:1fr 1.1fr}}
 </style>
 </head>
 <body>
 <header class="wrap">
   <a class="brand" href="#"><img src="icon.png" alt="">Eco</a>
+  <a class="link" href="#instalar">Instalar</a>
   <a class="link" href="https://github.com/felipeestreladev/eco">GitHub</a>
-  <a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar</a>
+  <a class="btn small" href="#instalar">Baixar</a>
 </header>
 <main>
 <div class="wrap hero">
   <div>
     <h1>O som do seu PC na caixa do outro cômodo.</h1>
-    <p class="lead">Plugue a caixa em um computador parado com Linux. O Windows envia o som pela sua rede, e ela toca.</p>
-    <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar para Windows</a>
+    <p class="lead">Plugue a caixa em um computador parado com Linux. O Windows envia o som pela sua rede, e o celular vira o controle.</p>
+    <div class="actions"><a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 3.3 9.8 2v9.4H0zM11 1.8 24 0v11.4H11zM0 12.6h9.8V22L0 20.7zM11 12.6h13V24l-13-1.8z"/></svg>Baixar para Windows</a><a class="btn alt" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoControle.apk"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 18a10 10 0 0 1 20 0z" fill="currentColor"/><path d="M6.4 9.4 4 5.4M17.6 9.4 20 5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Controle para Android</a></div>
     <p class="note">Grátis. O computador da caixa precisa do <a href="#servidor">servidor do Eco</a>.</p>
   </div>
-  <div class="art"><div class="rings"><i></i><i></i><i></i></div><div class="frame"><img src="app.png" alt="Eco tocando, com controle de volume" width="1000" height="1416"></div></div>
+  <div class="art"><div class="rings"><i></i><i></i><i></i></div><div class="frame pc"><img src="app.png" alt="Eco no Windows, tocando" width="1000" height="1492"></div><div class="phone"><img src="controle.png" alt="Eco Controle no celular" width="786" height="1748"></div></div>
 </div>
 <section class="wrap">
   <h2>Três passos</h2>
   <p class="sub">Sem cabo atravessando a casa e sem mais uma caixa Bluetooth pra carregar.</p>
   <div class="grid">
     <article class="card reveal"><div class="num">1</div><h3>Ligue a caixa</h3><p>Na saída de áudio de um computador com Linux, rodando o servidor.</p></article>
-    <article class="card reveal"><div class="num">2</div><h3>Abra o Eco</h3><p>No Windows, digite o endereço do servidor e ligue <b>Enviar som</b>.</p></article>
+    <article class="card reveal"><div class="num">2</div><h3>Abra o Eco</h3><p>No Windows, adicione o servidor e ligue <b>Enviar som</b>.</p></article>
     <article class="card reveal"><div class="num">3</div><h3>Dê o play</h3><p>O som sai na caixa e os alto-falantes do PC ficam mudos.</p></article>
   </div>
+</section>
+<section class="wrap remote" id="controle">
+  <div>
+    <h2>O celular é o controle</h2>
+    <p class="sub">O Eco Controle não toca som no celular: ele comanda a caixa, de qualquer cômodo.</p>
+    <ul>
+      <li><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></span><span><b>Volume e mudo na hora</b>, na tela ou nos botões do aparelho.</span></li>
+      <li><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM10 20v-6h4v6"/></svg></span><span><b>Várias caixas com nome</b>: sala, quarto, e você troca num toque.</span></li>
+      <li><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg></span><span><b>Acha o servidor sozinho</b> e abre conectado da próxima vez.</span></li>
+    </ul>
+    <div class="actions" style="justify-content:flex-start"><a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoControle.apk"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 18a10 10 0 0 1 20 0z" fill="currentColor"/><path d="M6.4 9.4 4 5.4M17.6 9.4 20 5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Baixar o controle</a></div>
+  </div>
+  <div class="pair"><div class="phone reveal"><img src="controle-mudo.png" alt="Eco Controle com a caixa no mudo" width="786" height="1748" loading="lazy"></div><div class="phone reveal"><img src="controle-servidores.png" alt="Lista de caixas no Eco Controle" width="786" height="1748" loading="lazy"></div></div>
 </section>
 <section class="wrap">
   <h2>Do seu jeito</h2>
   <p class="sub">Escolha o atraso, inicie com o Windows em segundo plano e controle o volume até pelo navegador.</p>
   <div class="shots">
-    <div class="frame reveal"><img src="opcoes.png" alt="Opções do Eco no Windows" width="1000" height="1600" loading="lazy"></div>
-    <div class="frame reveal"><img src="servidor.png" alt="Página de controle aberta no navegador" width="1000" height="1860" loading="lazy"></div>
+    <div class="frame reveal"><img src="opcoes.png" alt="Opções do Eco no Windows" width="1000" height="2092" loading="lazy"></div>
+    <div class="frame reveal"><img src="servidor.png" alt="Página de controle aberta no navegador" width="1000" height="1920" loading="lazy"></div>
   </div>
 </section>
 <section class="wrap" id="instalar">
   <h2>Como instalar</h2>
-  <p class="sub">Duas partes, na mesma rede. Comece pelo computador da caixa.</p>
+  <p class="sub">Tudo na mesma rede. Comece pelo computador da caixa; o celular é opcional.</p>
   <div class="grid">
     <article class="card reveal" id="servidor"><div class="num">1</div><h3>Servidor, no Linux</h3><p>Com o Docker instalado, rode:</p>
       <div class="code"><div class="bar">TERMINAL<button class="copy" type="button" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/></svg><span>Copiar</span></button></div><pre>curl -fsSL https://<wbr>github.com/<wbr>felipeestreladev/<wbr>eco/<wbr>releases/<wbr>latest/<wbr>download/<wbr>install.sh | sh</pre></div>
-      <p>No fim aparece o endereço. Abra no navegador e clique em <b>Tocar teste</b>.</p></article>
+      <p>No fim aparece o endereço. Abra no navegador e clique em <b>Tocar teste</b>. Ele volta sozinho quando o computador reinicia.</p></article>
     <article class="card reveal"><div class="num">2</div><h3>Eco, no Windows</h3><p>Baixe o instalador e abra. Não pede administrador.</p>
       <p style="margin:14px 0"><a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar o instalador</a></p>
-      <p>No Eco, digite o IP do servidor e ligue <b>Enviar som</b>.</p></article>
+      <p>Em <b>Servidores</b>, adicione o IP e ligue <b>Enviar som</b>.</p></article>
+    <article class="card reveal"><div class="num">3</div><h3>Controle, no Android</h3><p>Baixe no celular e permita a instalação por essa fonte.</p>
+      <p style="margin:14px 0"><a class="btn small" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoControle.apk">Baixar o APK</a></p>
+      <p>No Wi-Fi de casa, ele acha o servidor sozinho.</p></article>
   </div>
   <p class="sub" style="margin:20px auto 0">Atualizar, remover e resolver problemas: veja o <a href="https://github.com/felipeestreladev/eco#instalar">passo a passo completo</a>.</p>
 </section>
 <section class="wrap">
   <h2>Sem enganação</h2>
   <p class="sub">O que vale saber antes de baixar.</p>
-  <details><summary>Funciona fora de casa?</summary><p>Não. Os dois computadores precisam estar na mesma rede local.</p></details>
+  <details><summary>Funciona fora de casa?</summary><p>Não. PC, servidor e celular precisam estar na mesma rede local.</p></details>
   <details><summary>Tem atraso?</summary><p>Tem. No Wi-Fi em que foi testado, houve cortes em todas as opções: num minuto, cerca de 20 com 30 ou 60 ms de buffer e 9 com 140 ms. Pra música não incomoda; em vídeo e jogo dá pra perceber. Cabo de rede deve ajudar, mas ainda não foi medido.</p></details>
   <details><summary>É seguro?</summary><p>Não há senha nem criptografia: quem estiver na sua rede pode tocar som na caixa e mudar o volume. Não use em rede pública.</p></details>
   <details><summary>Aparece na lista de saídas do Windows?</summary><p>Não sozinho: o Eco captura o som e silencia o PC. Para ter um dispositivo na lista, dá para combinar com o VB-CABLE (combinação ainda não testada).</p></details>
+  <details><summary>Tem controle para iPhone?</summary><p>App não. Mas dá para abrir o endereço do servidor no navegador de qualquer aparelho e controlar volume, mudo e teste por lá.</p></details>
+  <details><summary>Por que o Android pede permissão para instalar?</summary><p>Porque o app não está na Play Store. Toda instalação por fora pede isso, uma vez por fonte.</p></details>
   <details><summary>O Windows avisou que o programa é desconhecido</summary><p>Ele não é assinado. Clique em <b>Mais informações</b> e <b>Executar assim mesmo</b>, ou compile o código você mesmo.</p></details>
 </section>
 <section class="wrap end">
   <h2>Ponha a caixa pra trabalhar</h2>
   <p class="sub">Um programa pequeno de um lado, um servidor de menos de 1 MB de RAM do outro.</p>
-  <a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe">Baixar para Windows</a>
+  <div class="actions"><a class="btn" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoSetup.exe"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 3.3 9.8 2v9.4H0zM11 1.8 24 0v11.4H11zM0 12.6h9.8V22L0 20.7zM11 12.6h13V24l-13-1.8z"/></svg>Baixar para Windows</a><a class="btn alt" href="https://github.com/felipeestreladev/eco/releases/latest/download/EcoControle.apk"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 18a10 10 0 0 1 20 0z" fill="currentColor"/><path d="M6.4 9.4 4 5.4M17.6 9.4 20 5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Controle para Android</a></div>
 </section>
 </main>
 <footer>Eco, por <a href="https://github.com/felipeestreladev">felipeestreladev</a></footer>

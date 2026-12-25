@@ -14,7 +14,7 @@ static TESTING: AtomicBool = AtomicBool::new(false);
 fn mixer(card: &str, volume: Option<i64>, on: Option<bool>) -> Result<(i64, bool), alsa::Error> {
     let mixer = Mixer::new(card, false)?;
     let Some(master) = mixer.find_selem(&SelemId::new("Master", 0)) else {
-        return Ok((0, false));
+        return Ok((0, true)); // no control to read: do not claim it is muted
     };
     let (min, max) = master.get_playback_volume_range();
     let span = (max - min).max(1);
@@ -94,7 +94,7 @@ fn handle(mut stream: TcpStream, status: &Mutex<Status>, card: &str, port: u16) 
         ("POST", "/api/test") if trusted => test_sound(port),
         _ => return respond(&mut stream, "404 Not Found", "text/plain", "not found"),
     }
-    let (volume, on) = mixer(card, None, None).unwrap_or((0, false));
+    let (volume, on) = mixer(card, None, None).unwrap_or((0, true));
     let (playing, source, format, delay, level) = {
         let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
         let playing = s.last.is_some_and(|t| t.elapsed() < Duration::from_millis(1500));
