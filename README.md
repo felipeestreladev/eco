@@ -19,6 +19,8 @@
   <a href="https://felipeestreladev.github.io/eco/"><b>Ver o site</b></a> &nbsp;·&nbsp; <a href="#instalar"><b>Como instalar</b></a> &nbsp;·&nbsp; <a href="../../releases"><b>Todas as versões</b></a>
 </p>
 
+https://github.com/user-attachments/assets/e88e175c-41a3-4f44-9ed4-9bc016865664
+
 ---
 
 ## Como funciona

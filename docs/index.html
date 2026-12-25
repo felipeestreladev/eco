@@ -103,9 +103,84 @@ a{color:var(--blue-700)}
 .pair{display:flex;align-items:flex-start;justify-content:center;gap:20px}
 .pair .phone{width:min(250px,46%)}.pair .phone:last-child{margin-top:44px}
 @media(min-width:860px){.hero .actions{justify-content:flex-start}.remote{grid-template-columns:1fr 1.1fr}}
+/* vídeo */
+:root{--white:#fff;--blue-500:#3B82F6;--blue-50:#EEF5FF;--slate-strong:#45557A;--brand-text:var(--brand);--ease:cubic-bezier(0,0,.2,1)}
+.icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.film{padding:0 0 24px}
+.player { max-width: 1040px; margin: 0 auto; padding: 8px; border-radius: 28px; background: var(--white); box-shadow: 0 16px 40px rgba(37, 99, 235, .14); }
+.stage { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 20px; background: var(--mist);
+         user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.stage video, .stage .cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.stage .cover, .big, .controls, .spin, .bubble { transition: opacity .3s var(--ease), visibility .3s; }
+.stage .off { opacity: 0; visibility: hidden; }
+/* sem script fica o player do navegador */
+.stage:not(.ready) > :not(video) { display: none; }
+
+.big { position: absolute; inset: 0; margin: auto; width: 88px; height: 88px; display: grid; place-items: center; padding: 0; border: 0;
+       border-radius: 50%; background: var(--white); color: var(--blue-600); box-shadow: 0 12px 32px rgba(11, 27, 63, .22); cursor: pointer; }
+.big svg { width: 50px; height: 50px; transition: scale .25s var(--spring); }
+.stage:hover .big svg { scale: 1.12; }
+.spin { position: absolute; inset: 0; margin: auto; width: 56px; height: 56px; border-radius: 50%; border: 5px solid var(--blue-100);
+        border-top-color: var(--blue-600); pointer-events: none; animation: spin .9s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+
+.controls { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 6px; padding: 6px;
+            border-radius: 20px; background: var(--white); box-shadow: 0 8px 28px rgba(11, 27, 63, .16); cursor: default; }
+.ctl { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px;
+       background: transparent; color: var(--blue-700); cursor: pointer; transition: background-color .2s, scale .15s var(--spring); }
+.ctl:active { scale: .92; }
+.ctl.main { background: var(--brand-text); color: var(--white); }
+.ctl svg { grid-area: 1 / 1; width: 22px; height: 22px; opacity: 0; transition: opacity .2s; }
+.ctl svg.is { opacity: 1; }
+@media (hover: hover) { .ctl:not(.main):hover { background: var(--blue-50); } }
+.solid { fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.clock { flex: none; padding: 0 8px; color: var(--slate-strong); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock b { color: var(--ink); font-weight: 700; }
+
+/* barra de tempo e de volume: --p é a parte cheia, --b o que já carregou (0 a 1) */
+.track { position: relative; flex: 1; min-width: 0; display: flex; margin-left: 8px; }
+.slide { --p: 0; --b: 0; --k: 16px; appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: none; }
+.slide::-webkit-slider-runnable-track { height: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue-700), var(--blue-500)) 0 0 / calc(var(--k) / 2 + (100% - var(--k)) * var(--p)) 100% no-repeat,
+              linear-gradient(#B9D3FB, #B9D3FB) 0 0 / calc(100% * var(--b)) 100% no-repeat, var(--blue-100); }
+.slide::-moz-range-track { height: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue-700), var(--blue-500)) 0 0 / calc(var(--k) / 2 + (100% - var(--k)) * var(--p)) 100% no-repeat,
+              linear-gradient(#B9D3FB, #B9D3FB) 0 0 / calc(100% * var(--b)) 100% no-repeat, var(--blue-100); }
+.slide::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border: 0; border-radius: 50%;
+  background: var(--blue-600); transition: scale .2s var(--spring); }
+.slide::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--blue-600); transition: scale .2s var(--spring); }
+.slide:hover::-webkit-slider-thumb, .slide:active::-webkit-slider-thumb { scale: 1.2; }
+.slide:hover::-moz-range-thumb, .slide:active::-moz-range-thumb { scale: 1.2; }
+.bubble { position: absolute; left: 0; bottom: 58px; padding: 5px 10px; border-radius: 10px; background: var(--white); box-shadow: 0 6px 18px rgba(11, 27, 63, .18);
+          color: var(--ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+.volume { flex: none; width: 76px; margin-right: 8px; }
+/* no toque o volume é o do aparelho */
+@media (hover: none), (max-width: 719px) { .volume, .bubble { display: none; } }
+@media (max-width: 599px) {
+  .player { padding: 6px; border-radius: 24px; }
+  .stage { border-radius: 18px; }
+  .big { width: 54px; height: 54px; }
+  .big svg { width: 34px; height: 34px; }
+  .controls { left: 8px; right: 8px; bottom: 8px; gap: 2px; padding: 4px; border-radius: 18px; }
+  .ctl { width: 40px; height: 40px; border-radius: 13px; }
+  .slide { height: 40px; }
+  .clock { padding: 0 4px; font-size: 13px; }
+  .clock span { display: none; }
+}
+.stage:fullscreen { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.stage:fullscreen .controls { left: 50%; right: auto; bottom: 24px; width: min(960px, 100% - 32px); translate: -50% 0; }
+.stage.idle { cursor: none; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.6v12.800L18.400 12z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7.500 6h2v12h-2zM14.500 6h2v12h-2z"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5L6.5 9H3v6h3.5L11 19zM15 9a4 4 0 0 1 0 6M18 6a8.5 8.5 0 0 1 0 12"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5L6.500 9H3v6h3.500L11 19zM15.500 9.500l5 5M20.500 9.500l-5 5"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+<symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4"/></symbol>
+</svg>
 <header class="wrap">
   <a class="brand" href="#"><img src="icon.png" alt="">Eco</a>
   <a class="link" href="#instalar">Instalar</a>
@@ -122,6 +197,38 @@ a{color:var(--blue-700)}
   </div>
   <div class="art"><div class="rings"><i></i><i></i><i></i></div><div class="frame pc"><img src="app.png" alt="Eco no Windows, tocando" width="1000" height="1492"></div><div class="phone"><img src="controle.png" alt="Eco Controle no celular" width="786" height="1748"></div></div>
 </div>
+<section class="film" id="video" aria-label="Vídeo de demonstração">
+  <div class="wrap">
+    <div class="player reveal">
+      <div class="stage" id="stage">
+        <video src="video.mp4" poster="video-capa.webp" width="1920" height="1080" preload="metadata" playsinline controls></video>
+        <img class="cover" src="video-capa.webp" width="1600" height="900" alt="" draggable="false">
+        <span class="spin off" aria-hidden="true"></span>
+        <button class="big" type="button" aria-label="Assistir ao vídeo"><svg class="solid" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <div class="controls off">
+          <button class="ctl main" type="button" data-do="play" aria-label="Reproduzir">
+            <svg class="solid is" data-i="play" aria-hidden="true"><use href="#i-play"/></svg>
+            <svg class="solid" data-i="pause" aria-hidden="true"><use href="#i-pause"/></svg>
+          </button>
+          <div class="track">
+            <input class="slide seek" type="range" min="0" max="81" step="any" value="0" aria-label="Tempo do vídeo">
+            <span class="bubble off" aria-hidden="true">0:00</span>
+          </div>
+          <span class="clock"><b>0:00</b><span> / 1:21</span></span>
+          <button class="ctl" type="button" data-do="mute" aria-label="Tirar o som">
+            <svg class="icon is" data-i="sound" aria-hidden="true"><use href="#i-sound"/></svg>
+            <svg class="icon" data-i="mute" aria-hidden="true"><use href="#i-mute"/></svg>
+          </button>
+          <input class="slide volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+          <button class="ctl" type="button" data-do="full" aria-label="Tela cheia">
+            <svg class="icon is" data-i="expand" aria-hidden="true"><use href="#i-expand"/></svg>
+            <svg class="icon" data-i="shrink" aria-hidden="true"><use href="#i-shrink"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="wrap">
   <h2>Três passos</h2>
   <p class="sub">Sem cabo atravessando a casa e sem mais uma caixa Bluetooth pra carregar.</p>
@@ -239,6 +346,126 @@ document.querySelectorAll('details').forEach(box => {
     };
   });
 });
+
+// Player do vídeo. Sem script, fica o do navegador.
+(function () {
+  var stage = document.getElementById('stage'), video = stage.querySelector('video'), $ = function (s) { return stage.querySelector(s); };
+  var cover = $('.cover'), big = $('.big'), wait = $('.spin'), bar = $('.controls'), seek = $('.seek'), volume = $('.volume'), bubble = $('.bubble'), now = $('.clock b'), total = $('.clock span');
+  var buttons = {}, started = false, dragging = false, touch = false, keys = false, sleepTimer, waitTimer, endTimer;
+  stage.querySelectorAll('[data-do]').forEach(function (b) { buttons[b.dataset.do] = b; });
+  video.controls = false; video.removeAttribute('poster'); stage.classList.add('ready');
+
+  function show(el, yes) { el.classList.toggle('off', !yes); }
+  function face(button, icon, label) {
+    button.querySelectorAll('svg').forEach(function (s) { s.classList.toggle('is', s.dataset.i === icon); });
+    button.setAttribute('aria-label', label);
+  }
+  function time(s) { s = Math.floor(s + .01); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function length() { return video.duration || Number(seek.max); }
+
+  function paint() {
+    var t = video.currentTime, d = length(), loaded = 0;
+    for (var i = 0; i < video.buffered.length; i++) if (video.buffered.start(i) <= t + .5) loaded = Math.max(loaded, video.buffered.end(i));
+    if (!dragging) seek.value = t;
+    seek.style.setProperty('--p', Math.min(1, seek.value / d)); seek.style.setProperty('--b', Math.min(1, loaded / d));
+    now.textContent = time(Number(seek.value)); seek.setAttribute('aria-valuetext', time(Number(seek.value)) + ' de ' + time(d));
+  }
+  function loop() { paint(); if (!video.paused) requestAnimationFrame(loop); }
+
+  // a barra some sozinha enquanto o vídeo toca
+  function wake(ms) {
+    if (!started) return;
+    clearTimeout(sleepTimer); show(bar, true); stage.classList.remove('idle');
+    sleepTimer = setTimeout(sleep, ms || 2400);
+  }
+  function sleep() {
+    if (video.paused || dragging || (keys && bar.contains(document.activeElement)) || (!touch && bar.matches(':hover'))) return;
+    show(bar, false); stage.classList.add('idle');
+  }
+  function toggle() {
+    if (video.paused) { var p = video.play(); if (p) p.catch(function () { state(); }); } else video.pause();
+  }
+  function state() {
+    if (video.paused) face(buttons.play, 'play', 'Reproduzir');
+    else face(buttons.play, 'pause', 'Pausar');
+    wake();
+  }
+  function sound() {
+    var off = video.muted || video.volume === 0;
+    face(buttons.mute, off ? 'mute' : 'sound', off ? 'Ligar o som' : 'Tirar o som');
+    volume.value = off ? 0 : video.volume; volume.style.setProperty('--p', volume.value);
+  }
+  function mute() { if (video.volume === 0) { video.volume = 1; video.muted = false; } else video.muted = !video.muted; }
+  function jump(to) { video.currentTime = Math.max(0, Math.min(length(), to)); paint(); wake(); }
+  function full() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (stage.requestFullscreen) stage.requestFullscreen().then(function () {
+      if (touch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {});
+    }).catch(function () {});
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();   // iPhone: tela cheia do sistema
+  }
+
+  // no fim a barra sai da frente e, logo depois, a capa volta
+  function finish() {
+    clearTimeout(sleepTimer); show(bar, false);
+    endTimer = setTimeout(function () {
+      started = false; show(cover, true); show(big, true);
+      if (bar.contains(document.activeElement)) big.focus({ preventScroll: true });
+      setTimeout(function () { if (!started) { video.currentTime = 0; paint(); } }, 400);
+    }, 1500);
+  }
+
+  video.addEventListener('play', function () {
+    if (!started) { started = true; show(cover, false); show(big, false); if (document.activeElement === big) buttons.play.focus({ preventScroll: true }); }
+    state(); loop();
+  });
+  video.addEventListener('pause', state); video.addEventListener('ended', finish);
+  ['play', 'seeking'].forEach(function (e) { video.addEventListener(e, function () { clearTimeout(endTimer); }); });
+  ['progress', 'seeked', 'loadedmetadata'].forEach(function (e) { video.addEventListener(e, paint); });
+  video.addEventListener('loadedmetadata', function () { seek.max = video.duration; total.textContent = ' / ' + time(video.duration); });
+  video.addEventListener('volumechange', sound);
+  video.addEventListener('waiting', function () { clearTimeout(waitTimer); waitTimer = setTimeout(function () { show(wait, true); }, 250); });
+  ['playing', 'seeked', 'pause', 'error'].forEach(function (e) { video.addEventListener(e, function () { clearTimeout(waitTimer); show(wait, false); }); });
+
+  big.addEventListener('click', toggle);
+  buttons.play.addEventListener('click', toggle); buttons.mute.addEventListener('click', mute); buttons.full.addEventListener('click', full);
+  document.addEventListener('fullscreenchange', function () {
+    var on = document.fullscreenElement === stage; face(buttons.full, on ? 'shrink' : 'expand', on ? 'Sair da tela cheia' : 'Tela cheia'); wake();
+  });
+
+  seek.addEventListener('input', function () { dragging = true; video.currentTime = Number(seek.value); paint(); wake(); });
+  ['change', 'pointerup', 'pointercancel'].forEach(function (e) { seek.addEventListener(e, function () { dragging = false; wake(); }); });
+  seek.addEventListener('pointermove', function (e) {
+    var box = seek.getBoundingClientRect(), x = Math.max(8, Math.min(box.width - 8, e.clientX - box.left));
+    bubble.textContent = time((x - 8) / (box.width - 16) * length()); bubble.style.transform = 'translateX(' + x + 'px) translateX(-50%)'; show(bubble, true);
+  });
+  seek.addEventListener('pointerleave', function () { show(bubble, false); });
+  volume.addEventListener('input', function () { video.muted = false; video.volume = Number(volume.value); wake(); });
+
+  // clique na imagem: no mouse toca e pausa; no dedo mostra e esconde a barra
+  stage.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; keys = false; }, true);
+  stage.addEventListener('click', function (e) {
+    if (bar.contains(e.target) || big.contains(e.target)) return;
+    if (!started || !touch) return toggle();
+    if (bar.classList.contains('off')) wake(3200); else if (!video.paused) { show(bar, false); }
+  });
+  stage.addEventListener('dblclick', function (e) { if (!touch && started && !bar.contains(e.target)) full(); });
+  stage.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') wake(); });
+  stage.addEventListener('mouseleave', function () { if (started) { clearTimeout(sleepTimer); sleepTimer = setTimeout(sleep, 400); } });
+  stage.addEventListener('focusin', function () { wake(); });
+  stage.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    keys = true; if (!started) return;
+    var k = e.key.toLowerCase();
+    if ((k === ' ' && !e.target.closest('button')) || k === 'k') toggle();
+    else if (k === 'm') mute();
+    else if (k === 'f') full();
+    else if (e.target !== volume && (k === 'arrowleft' || k === 'arrowright')) jump(video.currentTime + (k === 'arrowleft' ? -5 : 5));
+    else return wake();
+    e.preventDefault(); wake();
+  });
+  sound(); paint();
+})();
 </script>
 </body>
 </html>
