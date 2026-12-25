@@ -6,15 +6,12 @@
 | **Android 8 ou mais novo** (controle remoto) | [EcoControle.apk](https://github.com/felipeestreladev/eco/releases/latest/download/EcoControle.apk) |
 | **Linux com Docker** (computador da caixa) | `curl -fsSL https://github.com/felipeestreladev/eco/releases/latest/download/install.sh \| sh` |
 
-Atualizando? Rode o comando no servidor e abra o `EcoSetup.exe` novo por cima. Suas opções ficam.
+Atualizando da 1.2.0? Só o programa do Windows mudou: abra o `EcoSetup.exe` novo por cima. Suas opções ficam. De uma versão mais antiga, rode também o comando no servidor.
 
 ## Novidades
 
-- **Eco Controle:** app de Android para volume, mudo e teste, com os botões de volume do aparelho. Acha o servidor sozinho e reconecta ao abrir.
-- **Vários servidores:** dê nome a cada caixa e troque entre elas, no PC e no celular.
-- **Reconexão:** o Eco espera a rede subir quando o Windows liga e volta a enviar sozinho.
-- **Servidor:** o instalador confere se ele responde e se volta quando o computador reinicia.
-- A tela avisa quando a **caixa está no mudo**.
+- **O som volta sozinho:** se a captura do Windows parar ou o som deixar de chegar na caixa, o Eco percebe e religa o envio. Antes, às vezes era preciso mexer no atraso para voltar.
+- **Registro:** cada religada por falha fica anotada, com hora e motivo, em `%APPDATA%\Eco\eco.log`.
 
 ## Bom saber
 

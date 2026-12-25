@@ -1,5 +1,6 @@
 //! Checks now and then, on its own thread, that the server is still there.
-use crate::Shared;
+use crate::{audio, Shared};
+use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -14,17 +15,29 @@ pub struct Reach {
     server: String,
     failures: u32,
     since: Option<Instant>,
+    /// Checks in a row in which this PC was sending and the server was receiving nothing.
+    unheard: u32,
 }
 
 impl Reach {
     fn record(&mut self, server: &str, answered: bool, now: Instant) {
         if answered || self.server != server {
-            *self = Reach { server: server.into(), ..Reach::default() };
+            let unheard = if self.server == server { self.unheard } else { 0 };
+            *self = Reach { server: server.into(), unheard, ..Reach::default() };
         }
         if !answered {
             self.failures += 1;
             self.since.get_or_insert(now);
         }
+    }
+
+    fn heard(&mut self, sending: bool, receiving: Option<bool>) {
+        self.unheard = if sending && receiving == Some(false) { self.unheard + 1 } else { 0 };
+    }
+
+    /// The server is there, but the sound sent does not arrive.
+    pub fn lost(&self, server: &str) -> bool {
+        self.server == server && self.unheard >= 2
     }
 
     pub fn silent(&self, server: &str, now: Instant) -> bool {
@@ -40,18 +53,38 @@ pub fn mute(sending: Option<String>, muted: Option<String>, no_route: Option<Dur
     sending.or_else(|| muted.filter(|_| no_route.is_some_and(|t| t < GRACE)))
 }
 
+/// Asks the server whether sound is arriving; None when it does not say.
+fn receiving(mut stream: TcpStream, server: &str) -> Option<bool> {
+    stream.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
+    stream.write_all(format!("GET /api/status HTTP/1.1\r\nHost: {server}\r\nConnection: close\r\n\r\n").as_bytes()).ok()?;
+    let mut answer = String::new();
+    stream.take(4096).read_to_string(&mut answer).ok()?;
+    let value = answer.split_once(r#""playing":"#)?.1;
+    Some(!value.starts_with("false"))
+}
+
 pub fn watch(shared: Arc<Shared>) {
     std::thread::spawn(move || loop {
         let server = {
             let c = shared.config.lock().unwrap_or_else(|e| e.into_inner());
             if c.send { c.server.clone() } else { String::new() }
         };
-        // Only connects: a request would keep the server busy and reset the level the page shows.
+        let mut arriving = None;
         let answered = match format!("{server}:8090").parse::<SocketAddr>() {
-            Ok(address) => TcpStream::connect_timeout(&address, Duration::from_secs(2)).is_ok(),
+            Ok(address) => match TcpStream::connect_timeout(&address, Duration::from_secs(2)) {
+                Ok(stream) => {
+                    arriving = receiving(stream, &server);
+                    true
+                }
+                Err(_) => false,
+            },
             Err(_) => true, // nothing to check
         };
-        shared.reach.lock().unwrap_or_else(|e| e.into_inner()).record(&server, answered, Instant::now());
+        {
+            let mut reach = shared.reach.lock().unwrap_or_else(|e| e.into_inner());
+            reach.record(&server, answered, Instant::now());
+            reach.heard(audio::sending(), arriving);
+        }
         std::thread::sleep(Duration::from_secs(3));
     });
 }
@@ -79,6 +112,26 @@ mod tests {
         assert!(r.silent("a", at(22)));
         r.record("b", false, at(23)); // failures belong to one server
         assert!(!r.silent("b", at(60)));
+    }
+
+    #[test]
+    fn notices_sound_that_does_not_arrive() {
+        let now = Instant::now();
+        let mut r = Reach::default();
+        let mut check = |server: &str, sending, receiving| {
+            r.record(server, true, now);
+            r.heard(sending, receiving);
+            r.lost(server)
+        };
+        assert!(!check("a", true, Some(false))); // one check can be bad luck
+        assert!(check("a", true, Some(false)));
+        assert!(!check("a", true, Some(true)));
+        assert!(!check("a", true, Some(false)));
+        assert!(!check("a", false, Some(false))); // nothing playing on this PC
+        assert!(!check("a", true, None)); // the server did not say
+        assert!(!check("a", true, Some(false)));
+        assert!(!check("b", true, Some(false))); // counts belong to one server
+        assert!(check("b", true, Some(false)));
     }
 
     #[test]

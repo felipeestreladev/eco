@@ -40,6 +40,21 @@ pub fn dir(var: &str) -> PathBuf {
     PathBuf::from(std::env::var_os(var).unwrap_or_default()).join("Eco")
 }
 
+/// Notes why the sending was restarted, in %APPDATA%\Eco\eco.log. Starts over when it grows.
+pub fn log(text: &str) {
+    let path = dir("APPDATA").join("eco.log");
+    let small = std::fs::metadata(&path).is_ok_and(|m| m.len() < 64 * 1024);
+    let file = std::fs::OpenOptions::new().create(true).write(true).append(small).truncate(!small).open(path);
+    if let Ok(mut file) = file {
+        let t = unsafe {
+            let mut t = std::mem::zeroed();
+            windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t);
+            t
+        };
+        let _ = writeln!(file, "{:04}-{:02}-{:02} {:02}:{:02}:{:02} religou: {text}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    }
+}
+
 impl Config {
     pub fn load() -> Self {
         Self::parse(&std::fs::read_to_string(dir("APPDATA").join("config.txt")).unwrap_or_default())

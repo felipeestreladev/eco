@@ -35,7 +35,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/target/x86_64-pc-windows-msvc/release/eco.exe server/install.sh dist/
+          # The APK is signed outside this workflow: carry the published one over, so its link never breaks.
+          gh release download --pattern EcoControle.apk --dir dist
           cd dist
-          sha256sum EcoSetup.exe eco.exe install.sh > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" EcoSetup.exe eco.exe install.sh SHA256SUMS.txt \
+          sha256sum EcoSetup.exe eco.exe install.sh EcoControle.apk > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" EcoSetup.exe eco.exe install.sh EcoControle.apk SHA256SUMS.txt \
             --title "Eco ${GITHUB_REF_NAME#v}" --notes-file ../installer/notes.md

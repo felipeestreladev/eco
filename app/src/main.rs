@@ -72,8 +72,13 @@ fn apply(app: &mut App, window: HWND) {
         app.tray = config.tray;
     }
     let failed = app.sender.as_ref().is_some_and(|s| s.failed.load(Ordering::SeqCst));
-    let silent = app.shared.reach.lock().unwrap_or_else(|e| e.into_inner()).silent(&config.server, Instant::now());
-    if app.applied.as_ref() == Some(&config) && !failed && silent == app.silent && app.checked.elapsed() < Duration::from_secs(3) {
+    let (silent, lost) = {
+        let reach = app.shared.reach.lock().unwrap_or_else(|e| e.into_inner());
+        (reach.silent(&config.server, Instant::now()), reach.lost(&config.server))
+    };
+    let dead = app.sender.as_mut().is_some_and(|s| s.dead());
+    let lost = app.sender.as_ref().is_some_and(|s| s.lost(lost));
+    if app.applied.as_ref() == Some(&config) && !failed && !dead && !lost && silent == app.silent && app.checked.elapsed() < Duration::from_secs(3) {
         return;
     }
     let changed = app.applied.as_ref().is_none_or(|a| a.server != config.server || a.delay != config.delay);
@@ -84,7 +89,11 @@ fn apply(app: &mut App, window: HWND) {
     let route = wanted.as_ref().and_then(|_| audio::route(&config.server));
     app.offline = if wanted.is_some() && route.is_none() { app.offline.or_else(|| Some(Instant::now())) } else { None };
     let stale = app.sender.as_ref().is_some_and(|s| s.stale(route));
-    if failed || changed || stale || wanted.as_deref() != app.sender.as_ref().map(|s| s.device.as_str()) {
+    let reasons = [(failed, "a captura deu erro"), (dead, "a captura parou sem avisar"), (lost, "o som não chegava no servidor"), (stale, "a rede mudou")];
+    if let Some((_, reason)) = reasons.iter().find(|(is, _)| *is && app.sender.is_some()) {
+        config::log(reason);
+    }
+    if failed || dead || lost || changed || stale || wanted.as_deref() != app.sender.as_ref().map(|s| s.device.as_str()) {
         app.sender = None;
     }
     let note = match (&app.sender, wanted) {

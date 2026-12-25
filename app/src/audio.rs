@@ -1,15 +1,56 @@
 //! Captures what a playback device is playing (WASAPI loopback) and sends it to the Eco server.
+use crate::mute;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 use std::io::ErrorKind;
 use std::net::{IpAddr, UdpSocket};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
+use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
 
 const PAYLOAD: usize = 576; // 3 ms at 48 kHz
 /// A new socket that also cannot send is not replaced before this.
 const RETRY: Duration = Duration::from_secs(15);
+
+/// Sound on the device with nothing leaving for this long means the capture died.
+const DEAD: Duration = Duration::from_millis(1500);
+
+/// When the last packet left, in ms since the first call to `now`.
+static LAST: AtomicU64 = AtomicU64::new(0);
+
+fn now() -> u64 {
+    static START: OnceLock<Instant> = OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_millis() as u64
+}
+
+/// Packets are leaving this PC right now.
+pub fn sending() -> bool {
+    let last = LAST.load(Ordering::Relaxed);
+    last > 0 && now().saturating_sub(last) < 500
+}
+
+/// Windows can stop delivering the captured sound without any error, so compare it with the device's own meter.
+struct Watch {
+    meter: Option<IAudioMeterInformation>,
+    since: Option<Instant>,
+}
+
+impl Watch {
+    fn dead(&mut self) -> bool {
+        // The meter also moves while the device is muted. If it fails, the device it came from is gone.
+        let peak = self.meter.as_ref().map_or(0.0, |m| unsafe { m.GetPeakValue() }.unwrap_or(1.0));
+        dead(&mut self.since, peak, sending(), Instant::now())
+    }
+}
+
+fn dead(since: &mut Option<Instant>, peak: f32, sending: bool, now: Instant) -> bool {
+    if sending || peak < 0.001 {
+        *since = None;
+        return false;
+    }
+    now.duration_since(*since.get_or_insert(now)) >= DEAD
+}
 
 pub struct Sender {
     pub device: String,
@@ -18,12 +59,23 @@ pub struct Sender {
     pub blocked: Arc<AtomicBool>,
     local: IpAddr,
     started: Instant,
+    watch: Watch,
     _stream: cpal::Stream,
 }
 
 impl Sender {
     pub fn stale(&self, route: Option<IpAddr>) -> bool {
         stale(self.local, route, self.blocked.load(Ordering::Relaxed), self.started.elapsed())
+    }
+
+    /// The device is playing but the capture delivers nothing.
+    pub fn dead(&mut self) -> bool {
+        self.watch.dead() && self.started.elapsed() > Duration::from_secs(5)
+    }
+
+    /// The server says nothing arrives. A new socket gets some time to work before it is replaced too.
+    pub fn lost(&self, lost: bool) -> bool {
+        lost && self.started.elapsed() > RETRY
     }
 }
 
@@ -87,7 +139,7 @@ pub fn start(name: &str, server: &str, delay: u8) -> Result<Sender, String> {
         other => return Err(format!("formato {other} não suportado")),
     }?;
     stream.play().map_err(|e| text(&e))?;
-    Ok(Sender { device: name.into(), failed, blocked, local, started: Instant::now(), _stream: stream })
+    Ok(Sender { device: name.into(), failed, blocked, local, started: Instant::now(), watch: Watch { meter: mute::meter(name), since: None }, _stream: stream })
 }
 
 fn build<T>(
@@ -112,6 +164,10 @@ where
     };
     let mut packet = Vec::with_capacity(5 + PAYLOAD);
     packet.extend_from_slice(&[rate_byte, 16, 2, 3, delay]);
+    let send = move |packet: &[u8]| {
+        blocked.store(!sent(socket.send(packet)), Ordering::Relaxed);
+        LAST.store(now().max(1), Ordering::Relaxed);
+    };
     let mut silent_frames = 0u32;
     device
         .build_input_stream(
@@ -129,13 +185,13 @@ where
                     packet.extend_from_slice(&left.to_le_bytes());
                     packet.extend_from_slice(&right.to_le_bytes());
                     if packet.len() == 5 + PAYLOAD {
-                        blocked.store(!sent(socket.send(&packet)), Ordering::Relaxed);
+                        send(&packet);
                         packet.truncate(5);
                     }
                 }
                 // Send what is left now instead of holding it until the next capture.
                 if packet.len() > 5 {
-                    blocked.store(!sent(socket.send(&packet)), Ordering::Relaxed);
+                    send(&packet);
                     packet.truncate(5);
                 }
             },
@@ -159,6 +215,20 @@ mod tests {
         assert!(stale(home, None, false, new));
         assert!(!stale(home, Some(home), true, new));
         assert!(stale(home, Some(home), true, old));
+    }
+
+    #[test]
+    fn notices_a_dead_capture() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut since = None;
+        assert!(!dead(&mut since, 0.5, false, at(0))); // sound may have just started
+        assert!(!dead(&mut since, 0.5, false, at(1000)));
+        assert!(dead(&mut since, 0.5, false, at(1500)));
+        assert!(!dead(&mut since, 0.5, true, at(2000))); // back
+        assert!(!dead(&mut since, 0.5, false, at(2500)));
+        assert!(!dead(&mut since, 0.0, false, at(9000))); // nothing playing is not a fault
+        assert!(!dead(&mut since, 0.5, false, at(9500)));
     }
 
     #[test]

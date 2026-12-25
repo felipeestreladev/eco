@@ -2,9 +2,10 @@
 //! loopback capture keeps receiving audio from a muted device.
 use crate::config;
 use windows::core::{HSTRING, PWSTR};
-use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
-use windows::Win32::Media::Audio::{eConsole, eRender, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator};
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
+use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
+use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
+use windows::Win32::Media::Audio::{eConsole, eRender, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE};
+use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_APARTMENTTHREADED, STGM_READ};
 
 fn enumerator() -> windows::core::Result<IMMDeviceEnumerator> {
     unsafe {
@@ -15,6 +16,18 @@ fn enumerator() -> windows::core::Result<IMMDeviceEnumerator> {
 
 fn volume(device: &IMMDevice) -> windows::core::Result<IAudioEndpointVolume> {
     unsafe { device.Activate(CLSCTX_ALL, None) }
+}
+
+/// The level meter of the playback device with this name.
+pub fn meter(name: &str) -> Option<IAudioMeterInformation> {
+    unsafe {
+        let devices = enumerator().ok()?.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).ok()?;
+        (0..devices.GetCount().ok()?).find_map(|i| {
+            let device = devices.Item(i).ok()?;
+            let found = device.OpenPropertyStore(STGM_READ).ok()?.GetValue(&PKEY_Device_FriendlyName).ok()?;
+            (found.to_string() == name).then(|| device.Activate(CLSCTX_ALL, None).ok()).flatten()
+        })
+    }
 }
 
 /// Remembers which device we muted, so a crash or power cut does not leave the PC silent.
